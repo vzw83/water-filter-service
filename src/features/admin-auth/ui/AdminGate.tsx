@@ -121,7 +121,7 @@ export function AdminGate({ children }: { children: ReactNode }) {
       <>
         <div className={styles.signedIn}>
           <span>Вошли как {session.user.email}</span>
-          <Button variant="text" onClick={() => void signOut()}>Выйти</Button>
+          <Button variant="secondary" onClick={() => void signOut()}>Выйти</Button>
         </div>
         {children}
       </>
