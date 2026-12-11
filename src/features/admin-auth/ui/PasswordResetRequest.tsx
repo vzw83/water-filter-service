@@ -24,8 +24,13 @@ export function PasswordResetRequest() {
     setMessage("");
 
     try {
+      // Preserve the GitHub Pages basePath and the configured trailing slash.
+      const redirectPath = window.location.pathname.replace(
+        /\/reviews\/admin\/reset-password(\/?)$/,
+        "/reviews/admin/update-password$1",
+      );
       const { error } = await supabase.auth.resetPasswordForEmail(email, {
-        redirectTo: `${window.location.origin}/reviews/admin/update-password`,
+        redirectTo: new URL(redirectPath, window.location.origin).toString(),
       });
 
       if (error) {

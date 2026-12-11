@@ -1,36 +1,53 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Лёгкая вода
 
-## Getting Started
+Сайт услуг по подбору, установке, обслуживанию и ремонту фильтров обратного осмоса. Приложение построено на Next.js App Router, React, TypeScript и CSS Modules.
 
-First, run the development server:
+## Требования
+
+- Node.js 22
+- npm
+
+## Локальный запуск
 
 ```bash
+npm ci
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Откройте [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `src/app/page.tsx`. The page auto-updates as you edit the file.
+Для подключения общей базы скопируйте `.env.example` в `.env.local` и укажите значения `NEXT_PUBLIC_SUPABASE_URL` и `NEXT_PUBLIC_SUPABASE_ANON_KEY`. Без настроенного Supabase отзывы работают в локальном режиме через IndexedDB и доступны только в текущем браузере.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Настройка Supabase, SQL-миграции, администратор и правила перенаправления описаны в [`SUPABASE_SETUP.md`](./SUPABASE_SETUP.md).
 
-## Learn More
+## Команды
 
-To learn more about Next.js, take a look at the following resources:
+| Команда | Назначение |
+| --- | --- |
+| `npm run dev` | Локальная разработка |
+| `npm run lint` | Проверка ESLint |
+| `npm run build` | Сборка обычного серверного режима Next.js |
+| `npm start` | Запуск ранее собранного серверного режима |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Тестовый раннер в проекте пока не настроен.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Маршруты
 
-## Deploy on Vercel
+- `/` — главная
+- `/services/[slug]` — страницы услуг
+- `/prices` — прайс
+- `/articles` — статьи
+- `/reviews` — отзывы и форма отправки
+- `/reviews/admin` — администрирование отзывов
+- `/reviews/admin/reset-password` и `/reviews/admin/update-password` — восстановление пароля
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## GitHub Pages
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Workflow [`.github/workflows/deploy.yml`](./.github/workflows/deploy.yml) собирает и публикует статический сайт при push в `main` или вручную. Для этого режима задаётся `GITHUB_PAGES=true`; статические файлы попадают в `out/`, а сайт публикуется с `basePath` `/water-filter-service`.
+
+В настройках GitHub Actions задайте `NEXT_PUBLIC_SUPABASE_URL` и `NEXT_PUBLIC_SUPABASE_ANON_KEY`, если сайт должен подключаться к Supabase. Эти значения доступны клиентскому коду; `service_role` и другие секретные ключи в сайт добавлять нельзя. Доступ к данным ограничивается политиками RLS.
+
+## Документы
+
+- [`TECHNOLOGIES.md`](./TECHNOLOGIES.md) — журнал используемых технологий
+- [`SUPABASE_SETUP.md`](./SUPABASE_SETUP.md) — настройка базы, авторизации и GitHub Pages

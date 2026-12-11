@@ -7,3 +7,25 @@ This version has breaking changes — APIs, conventions, and file structure may 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
+
+## Правила проекта
+
+### Next.js и сборка
+
+- Перед изменениями Next.js изучай руководство для установленной версии в `node_modules/next/dist/docs/`. В App Router `params` — асинхронный Promise: используй `await` или документированный React API.
+- Конфигурация разделяет два режима. Без `GITHUB_PAGES=true` включены Cache Components и Partial Prefetching; сверяйся с их актуальными руководствами, особенно при добавлении динамических данных и Suspense-границ.
+- Для GitHub Pages используется статический экспорт с `basePath: "/water-filter-service"` и `trailingSlash: true`. Динамические маршруты должны перечислять экспортируемые пути через `generateStaticParams`; не добавляй серверные функции, несовместимые со статическим экспортом.
+- `experimental.agentFeedback` намеренно включён. Не удаляй управляемые Next.js блоки `AGENTS.md`; собственные инструкции располагай вне их маркеров.
+
+### Архитектура и стили
+
+- Соблюдай FSD-порядок `app` → `widgets` → `features` → `entities` → `shared`: импортируй только из нижележащих слоёв и избегай связей между слайсами одного слоя. `src/app` — маршрутизация Next.js, отдельного FSD-слоя `pages` нет.
+- В новом коде для межслайсовых импортов предпочитай публичные экспорты из `index.ts`; относительные импорты используй внутри слайса. Алиас `@/*` указывает на корень репозитория, текущий шаблон импорта — `@/src/...`.
+- Стили компонентов размещай в соседних CSS Modules. Глобальные стили подключай через `src/app/globals.css`, общие значения бери из `src/shared/styles/tokens.css`. Tailwind в проекте не настроен — не вводи его без отдельного решения.
+
+### Supabase и проверки
+
+- В браузерном коде используй только публичные `NEXT_PUBLIC_SUPABASE_URL` и `NEXT_PUBLIC_SUPABASE_ANON_KEY`. Никогда не помещай `service_role` или другие секретные ключи в клиентский код; авторизацию и права обеспечивают политики RLS.
+- При изменении схемы или политик обновляй SQL-миграции и соответствующую документацию. При изменении SDK-вызовов сверяйся с `node_modules/@supabase/supabase-js/README.md`, исходниками `src/` и миграционными заметками `migrations/` установленной версии.
+- CI использует Node.js 22. Запускай `npm run lint` и `npm run build`; статический вариант проверяй с `GITHUB_PAGES=true`. Тестового раннера сейчас нет.
+- Не редактируй вручную генерируемые `.next/`, `out/`, `next-env.d.ts` и `*.tsbuildinfo`.

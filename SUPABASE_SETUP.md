@@ -39,6 +39,13 @@ After the owner account is ready, turn off public sign-ups in **Authentication �
 
 ## 5. Configure GitHub Pages
 
-Add repository Actions secrets named `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`, using the same Project URL and public key. The GitHub Pages workflow reads these during the static build. Add the production website URL to Supabase Auth's allowed redirect URLs so email confirmation can return to `/reviews/admin`.
+Add repository Actions secrets named `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`, using the same Project URL and public key. The GitHub Pages workflow reads these during the static build.
+
+In **Authentication → URL Configuration**, set the production **Site URL** to your GitHub Pages address, including the repository base path, for example `https://<owner>.github.io/water-filter-service/`. Add these exact paths to **Redirect URLs** (replace `<owner>` with your GitHub account or organization):
+
+- `https://<owner>.github.io/water-filter-service/reviews/admin/` — email confirmation
+- `https://<owner>.github.io/water-filter-service/reviews/admin/update-password/` — password recovery
+
+For local development, also allow `http://localhost:3000/reviews/admin` and `http://localhost:3000/reviews/admin/update-password`. The recovery link should be opened in the same browser where the request was made.
 
 The public key is included in the site bundle by design. Security comes from Row Level Security policies in the SQL migration, not from hiding that key.
