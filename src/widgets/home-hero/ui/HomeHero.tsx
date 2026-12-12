@@ -7,7 +7,7 @@ export function HomeHero() {
       <div className={styles.content}>
         <p className={styles.eyebrow}>Фильтры обратного осмоса · Москва и область</p>
         <h1 className={styles.title} id="hero-title">
-          Чистая вода дома — <span>без лишних хлопот</span>
+          Чистая вода дома{"\u00a0—\u00a0"}<span>без лишних хлопот</span>
         </h1>
         <p className={styles.description}>
           Я Владимир. Подберу и установлю систему, проверю ваш фильтр,
