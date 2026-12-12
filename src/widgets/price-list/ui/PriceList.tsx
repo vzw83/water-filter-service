@@ -1,6 +1,6 @@
 import { Button } from "@/src/shared/ui/button";
 import { services } from "@/src/entities/service";
-import styles from "./PriceList.module.css";
+import styles from "./PriceList.module.scss";
 
 export function PriceList() {
   return (

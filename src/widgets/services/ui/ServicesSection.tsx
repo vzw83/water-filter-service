@@ -1,5 +1,5 @@
 import { ServiceCard, services } from "@/src/entities/service";
-import styles from "./ServicesSection.module.css";
+import styles from "./ServicesSection.module.scss";
 
 export function ServicesSection() {
   return (

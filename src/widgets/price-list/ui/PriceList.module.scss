@@ -1,3 +1,5 @@
+@use "../../../shared/styles/typography" as typography;
+
 .page {
   flex: 1;
   width: min(100% - 2 * var(--container-padding), 1000px);
@@ -55,9 +57,7 @@
 }
 
 .itemTitle {
-  margin: 0;
-  font-size: var(--font-size-xl);
-  line-height: var(--line-height-heading);
+  @include typography.block-heading(1.25rem, 1.75rem, 1rem, 1.4vw, 28ch);
 }
 
 .itemDescription {

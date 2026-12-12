@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { getSupabaseClient } from "@/src/shared/lib/supabase/client";
-import styles from "./VisitStats.module.css";
+import styles from "./VisitStats.module.scss";
 
 type Period = "day" | "week" | "month" | "year";
 type VisitBucket = { bucket_start: string; visits: number };

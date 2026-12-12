@@ -1,0 +1,15 @@
+@mixin block-heading(
+  $min-size: 1.625rem,
+  $max-size: 2.75rem,
+  $base-size: 1.1rem,
+  $fluid-growth: 2.4vw,
+  $measure: 24ch
+) {
+  max-inline-size: $measure;
+  margin: 0;
+  font-size: clamp($min-size, calc(#{$base-size} + #{$fluid-growth}), $max-size);
+  font-weight: var(--heading-weight);
+  line-height: var(--heading-line-height);
+  letter-spacing: var(--heading-letter-spacing);
+  text-wrap: balance;
+}

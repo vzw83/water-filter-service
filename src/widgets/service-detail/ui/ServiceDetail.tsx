@@ -1,6 +1,6 @@
 import { Button } from "@/src/shared/ui/button";
 import type { Service } from "@/src/entities/service";
-import styles from "./ServiceDetail.module.css";
+import styles from "./ServiceDetail.module.scss";
 
 type ServiceDetailProps = {
   service: Service;

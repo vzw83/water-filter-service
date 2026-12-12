@@ -1,3 +1,5 @@
+@use "../../../shared/styles/typography" as typography;
+
 .page {
   flex: 1;
   min-height: 70vh;
@@ -55,9 +57,7 @@
 }
 
 .subtitle {
-  margin: 0;
-  font-size: var(--font-size-xl);
-  line-height: var(--line-height-heading);
+  @include typography.block-heading(1.25rem, 1.75rem, 1rem, 1.4vw, 26ch);
 }
 
 .list {
@@ -105,8 +105,7 @@
 }
 
 .contactTitle {
-  margin: 0;
-  font-size: var(--font-size-xl);
+  @include typography.block-heading(1.25rem, 1.75rem, 1rem, 1.4vw, 26ch);
 }
 
 .contactText {

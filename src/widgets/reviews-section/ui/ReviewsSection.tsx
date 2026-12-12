@@ -7,7 +7,7 @@ import { ReviewForm, type NewReview } from "@/src/features/submit-review";
 import masterPortrait from "@/src/photo/photo_2026-11-03_11-33-15.jpg";
 import { deleteReview, getReviewStorageMode, getReviews, saveReview, setReviewStatus, type Review } from "./reviewsRepository";
 import { VisitStats } from "./VisitStats";
-import styles from "./ReviewsSection.module.css";
+import styles from "./ReviewsSection.module.scss";
 
 type ReviewsSectionProps = {
   mode?: "public" | "admin";

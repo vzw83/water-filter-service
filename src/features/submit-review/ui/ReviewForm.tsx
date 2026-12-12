@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 import { Button } from "@/src/shared/ui/button";
-import styles from "./ReviewForm.module.css";
+import styles from "./ReviewForm.module.scss";
 
 const ratings = Array.from({ length: 10 }, (_, index) => index + 1);
 

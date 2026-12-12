@@ -1,4 +1,4 @@
-import styles from "./ContactSection.module.css";
+import styles from "./ContactSection.module.scss";
 import { CONTACT_METHODS } from "@/src/shared/lib/contactLinks";
 import { ContactMethodIcon } from "@/src/shared/ui/contact-method-icon/ContactMethodIcon";
 

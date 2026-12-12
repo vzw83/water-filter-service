@@ -1,4 +1,4 @@
-import styles from "./ServiceDetail.module.css";
+import styles from "./ServiceDetail.module.scss";
 
 export function ServiceDetailFallback() {
   return (
