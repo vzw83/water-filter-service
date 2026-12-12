@@ -40,6 +40,8 @@ npm run dev
 - `/reviews` — отзывы и форма отправки
 - `/reviews/admin` — администрирование отзывов
 - `/reviews/admin/reset-password` и `/reviews/admin/update-password` — восстановление пароля
+- `/clients/admin` — общая база клиентов
+- `/clients/admin/next-week` — клиенты, которым пора на обслуживание на следующей неделе, и просроченные ТО
 
 ## GitHub Pages
 

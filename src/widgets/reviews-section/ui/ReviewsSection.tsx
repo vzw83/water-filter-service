@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import { Button } from "@/src/shared/ui/button";
 import { ReviewForm, type NewReview } from "@/src/features/submit-review";
+import { ClientAdminNavigation } from "@/src/features/manage-clients";
 import masterPortrait from "@/src/photo/photo_2026-11-03_11-33-15.jpg";
 import { deleteReview, getReviewStorageMode, getReviews, saveReview, setReviewStatus, type Review } from "./reviewsRepository";
 import { VisitStats } from "./VisitStats";
@@ -82,6 +83,7 @@ export function ReviewsSection({ mode = "public" }: ReviewsSectionProps) {
 
   return (
     <main className={styles.page}>
+      {isAdmin && <ClientAdminNavigation active="reviews" />}
       <section className={styles.profile} aria-labelledby="reviews-title">
         <div className={styles.masterPhoto}>
           <Image

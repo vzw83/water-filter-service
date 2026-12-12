@@ -8,14 +8,17 @@ Without Supabase configuration, the form uses IndexedDB in the current browser f
 
 Create a project at [supabase.com](https://supabase.com/). In **Project Settings → API**, copy the Project URL and the public publishable key (or legacy `anon` key). These values are safe to expose when the database policies below are applied. Never put a `service_role` or secret key in the website.
 
-## 2. Create the database, photo bucket, and visit statistics
+## 2. Create the database, client registry, photo bucket, and visit statistics
 
-Open **SQL Editor** in the Supabase dashboard and run both files from `supabase/migrations/` in filename order:
+Open **SQL Editor** in the Supabase dashboard and run the files from `supabase/migrations/` in filename order:
 
 1. `20261103000000_reviews_and_admin.sql`
 2. `20261103001000_site_visits.sql`
+3. `20261212000000_client_registry.sql`
 
-The second migration adds the visit counter and admin-only statistics function. It counts one visit per browser tab session and does not store IP addresses.
+The second migration adds the visit counter and admin-only statistics function. It counts one visit per browser tab session and does not store IP addresses. The third migration creates the admin-only client database and service schedule; it depends on the `is_admin()` function from the first migration.
+
+After deploying the site, manage clients at `/clients/admin`; the weekly due and overdue lists are at `/clients/admin/next-week`.
 
 ## 3. Configure local development
 
