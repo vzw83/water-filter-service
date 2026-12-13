@@ -6,6 +6,7 @@ import {
   getClientsDueBetween,
   getOverdueClients,
   markClientServiced,
+  savePlannedVisit,
   type ClientOverview,
 } from "@/src/entities/client";
 import { ClientAdminNavigation } from "./ClientAdminNavigation";
@@ -41,86 +42,160 @@ function formatDate(value: string | null) {
   return new Intl.DateTimeFormat("ru-RU").format(new Date(`${value}T00:00:00`));
 }
 
-function formatDateTime(value: string | null) {
+function formatDateTimeInput(value: string | null) {
   if (!value) return null;
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return null;
-  return new Intl.DateTimeFormat("ru-RU", {
-    dateStyle: "short",
-    timeStyle: "short",
-  }).format(date);
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60_000)
+    .toISOString()
+    .slice(0, 16);
 }
 
 function fullName(client: ClientOverview) {
   return [client.last_name, client.first_name, client.middle_name].filter(Boolean).join(" ");
 }
 
-function ClientCard({
+function ScheduleRow({
   client,
-  busy,
+  completing,
+  onSave,
   onComplete,
 }: {
   client: ClientOverview;
-  busy: boolean;
+  completing: boolean;
+  onSave: (client: ClientOverview, scheduledAt: string, confirmed: boolean) => Promise<void>;
   onComplete: (client: ClientOverview) => void;
 }) {
-  const appointment = formatDateTime(client.scheduled_at);
+  const initialScheduledAt = formatDateTimeInput(client.scheduled_at) ?? "";
+  const [scheduledAt, setScheduledAt] = useState(initialScheduledAt);
+  const [confirmed, setConfirmed] = useState(client.visit_confirmed);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const dirty = scheduledAt !== initialScheduledAt || confirmed !== client.visit_confirmed;
+
+  async function saveSchedule() {
+    setSaving(true);
+    setError("");
+    try {
+      await onSave(client, scheduledAt, confirmed);
+    } catch (requestError) {
+      setError(requestError instanceof Error ? requestError.message : "Не удалось сохранить визит.");
+    } finally {
+      setSaving(false);
+    }
+  }
 
   return (
-    <article className={styles.card}>
-      <div className={styles.cardMain}>
-        <div className={styles.cardHeading}>
-          <div>
-            <h3 className={styles.clientName}>{fullName(client)}</h3>
-            <p className={styles.dueDate}>
-              ТО до <strong>{formatDate(client.next_service_date)}</strong>
-            </p>
-          </div>
-          {client.system_number && <span className={styles.systemNumber}>Система № {client.system_number}</span>}
+    <tr>
+      <td>
+        <div className={styles.systemCell}>
+          <strong>{client.system_number || "—"}</strong>
+          <label className={styles.agreement}>
+            <input
+              checked={confirmed}
+              onChange={(event) => setConfirmed(event.target.checked)}
+              type="checkbox"
+            />
+            <span>Договорились</span>
+          </label>
         </div>
+      </td>
+      <td>{fullName(client)}</td>
+      <td><a href={`tel:${client.phone}`}>{client.phone}</a></td>
+      <td>{[client.district, client.address].filter(Boolean).join(", ") || "—"}</td>
+      <td>{formatDate(client.last_service_date)}</td>
+      <td>{formatDate(client.next_service_date)}</td>
+      <td>
+        <div className={styles.scheduleInput}>
+          <input
+            aria-label={`Дата и время визита: ${fullName(client)}`}
+            onChange={(event) => setScheduledAt(event.target.value)}
+            type="datetime-local"
+            value={scheduledAt}
+          />
+          <Button
+            as="button"
+            type="button"
+            variant="secondary"
+            disabled={!dirty || saving}
+            onClick={() => void saveSchedule()}
+          >
+            {saving ? "Сохраняем…" : "Сохранить"}
+          </Button>
+          {error && <span className={styles.rowError} role="alert">{error}</span>}
+        </div>
+      </td>
+      <td>{client.planned_work || "—"}</td>
+      <td>
+        <Button
+          as="button"
+          type="button"
+          variant="text"
+          disabled={completing}
+          onClick={() => onComplete(client)}
+        >
+          {completing ? "Сохраняем…" : "Отметить ТО выполненным"}
+        </Button>
+      </td>
+    </tr>
+  );
+}
 
-        <dl className={styles.details}>
-          <div>
-            <dt>Телефон</dt>
-            <dd><a href={`tel:${client.phone}`}>{client.phone}</a></dd>
-          </div>
-          <div>
-            <dt>Адрес</dt>
-            <dd>{[client.district, client.address].filter(Boolean).join(", ") || "Не указан"}</dd>
-          </div>
-          <div>
-            <dt>Последнее ТО</dt>
-            <dd>{formatDate(client.last_service_date)}</dd>
-          </div>
-          <div>
-            <dt>Интервал</dt>
-            <dd>{client.service_interval_months} мес.</dd>
-          </div>
-          {appointment && (
-            <div>
-              <dt>Назначенный визит</dt>
-              <dd>{appointment}</dd>
-            </div>
-          )}
-          {client.planned_work && (
-            <div className={styles.workType}>
-              <dt>Работы</dt>
-              <dd>{client.planned_work}</dd>
-            </div>
-          )}
-        </dl>
+function ScheduleTable({
+  title,
+  titleId,
+  clients,
+  emptyText,
+  busyClientId,
+  onSave,
+  onComplete,
+}: {
+  title: string;
+  titleId: string;
+  clients: ClientOverview[];
+  emptyText: string;
+  busyClientId: string | null;
+  onSave: (client: ClientOverview, scheduledAt: string, confirmed: boolean) => Promise<void>;
+  onComplete: (client: ClientOverview) => void;
+}) {
+  return (
+    <section className={styles.section} aria-labelledby={titleId}>
+      <div className={styles.sectionHeading}>
+        <h2 id={titleId}>{title} ({clients.length})</h2>
       </div>
-
-      <Button
-        as="button"
-        type="button"
-        variant="secondary"
-        disabled={busy}
-        onClick={() => onComplete(client)}
-      >
-        {busy ? "Сохраняем…" : "Отметить ТО выполненным"}
-      </Button>
-    </article>
+      {clients.length === 0 ? (
+        <p className={styles.emptyState}>{emptyText}</p>
+      ) : (
+        <div className={styles.tableWrap}>
+          <table className={styles.table}>
+            <thead>
+              <tr>
+                <th scope="col">№ системы / согласование</th>
+                <th scope="col">ФИО</th>
+                <th scope="col">Телефон</th>
+                <th scope="col">Район / адрес</th>
+                <th scope="col">Последнее ТО</th>
+                <th scope="col">Срок ТО</th>
+                <th scope="col">Дата и время визита</th>
+                <th scope="col">Вид работ</th>
+                <th scope="col">Действия</th>
+              </tr>
+            </thead>
+            <tbody>
+              {clients.map((client) => (
+                <ScheduleRow
+                  client={client}
+                  completing={busyClientId === client.id}
+                  key={`${client.id}:${client.scheduled_at ?? ""}:${client.visit_confirmed}`}
+                  onComplete={onComplete}
+                  onSave={onSave}
+                />
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
   );
 }
 
@@ -131,6 +206,8 @@ export function NextWeekClients() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState("");
   const [busyClientId, setBusyClientId] = useState<string | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
 
@@ -196,6 +273,43 @@ export function NextWeekClients() {
     }
   }
 
+  async function saveSchedule(
+    client: ClientOverview,
+    scheduledAt: string,
+    confirmed: boolean,
+  ) {
+    await savePlannedVisit(client, scheduledAt, confirmed);
+    setMessage(`Расписание клиента «${fullName(client)}» сохранено.`);
+    setLoading(true);
+    setRefreshKey((current) => current + 1);
+  }
+
+  async function downloadSchedule() {
+    setExporting(true);
+    setExportError("");
+    try {
+      const { createClientScheduleXlsx } = await import("../lib/clientScheduleXlsx");
+      const bytes = createClientScheduleXlsx(dueClients, overdueClients);
+      const buffer = new Uint8Array(bytes).buffer as ArrayBuffer;
+      const blob = new Blob([buffer], {
+        type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `raspisanie-klientov-${week?.start ?? dateKey(new Date())}.xlsx`;
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 0);
+    } catch (exportRequestError) {
+      setExportError(exportRequestError instanceof Error
+        ? exportRequestError.message
+        : "Не удалось сформировать Excel-файл.");
+    } finally {
+      setExporting(false);
+    }
+  }
+
   return (
     <main className={styles.page}>
       <ClientAdminNavigation active="next-week" />
@@ -207,54 +321,45 @@ export function NextWeekClients() {
             ? `${week.label}. Срок рассчитывается от последнего выполненного ТО с учётом интервала клиента.`
             : "Рассчитываем даты обслуживания…"}
         </p>
+        <div className={styles.headerActions}>
+          <Button
+            as="button"
+            type="button"
+            variant="secondary"
+            disabled={exporting || loading || (dueClients.length === 0 && overdueClients.length === 0)}
+            onClick={() => void downloadSchedule()}
+          >
+            {exporting ? "Готовим файл…" : "Скачать расписание Excel"}
+          </Button>
+        </div>
       </header>
 
       {message && <p className={styles.success} role="status">{message}</p>}
       {error && <p className={styles.error} role="alert">{error}</p>}
+      {exportError && <p className={styles.error} role="alert">{exportError}</p>}
 
       {loading ? (
         <p className={styles.emptyState} role="status">Загружаем список…</p>
       ) : !error ? (
         <>
-          <section className={styles.section} aria-labelledby="due-title">
-            <div className={styles.sectionHeading}>
-              <h2 id="due-title">Подойдут по регламенту ({dueClients.length})</h2>
-            </div>
-            {dueClients.length ? (
-              <div className={styles.list}>
-                {dueClients.map((client) => (
-                  <ClientCard
-                    busy={busyClientId === client.id}
-                    client={client}
-                    key={client.id}
-                    onComplete={completeService}
-                  />
-                ))}
-              </div>
-            ) : (
-              <p className={styles.emptyState}>На следующую неделю клиентов по регламенту нет.</p>
-            )}
-          </section>
-
-          <section className={styles.section} aria-labelledby="overdue-title">
-            <div className={styles.sectionHeading}>
-              <h2 id="overdue-title">Просрочено ({overdueClients.length})</h2>
-            </div>
-            {overdueClients.length ? (
-              <div className={styles.list}>
-                {overdueClients.map((client) => (
-                  <ClientCard
-                    busy={busyClientId === client.id}
-                    client={client}
-                    key={client.id}
-                    onComplete={completeService}
-                  />
-                ))}
-              </div>
-            ) : (
-              <p className={styles.emptyState}>Просроченных обслуживаний нет.</p>
-            )}
-          </section>
+          <ScheduleTable
+            title="Срок ТО наступает на следующей неделе"
+            titleId="due-title"
+            clients={dueClients}
+            emptyText="На следующую неделю клиентов по регламенту нет."
+            busyClientId={busyClientId}
+            onSave={saveSchedule}
+            onComplete={completeService}
+          />
+          <ScheduleTable
+            title="Просроченные ТО"
+            titleId="overdue-title"
+            clients={overdueClients}
+            emptyText="Просроченных обслуживаний нет."
+            busyClientId={busyClientId}
+            onSave={saveSchedule}
+            onComplete={completeService}
+          />
         </>
       ) : null}
     </main>

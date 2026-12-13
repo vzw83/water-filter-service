@@ -156,8 +156,9 @@ export async function saveClient(values: ClientFormValues, editing?: ClientOverv
         ? {
             scheduled_at: scheduledAt,
             work_type: clean(values.plannedWork) ?? "Плановое обслуживание",
+            visit_confirmed: editing.visit_confirmed,
           }
-        : { status: "cancelled" })
+        : { status: "cancelled", visit_confirmed: false })
       .eq("id", editing.planned_visit_id)
       .eq("status", "planned");
     if (error) throw error;
@@ -167,11 +168,59 @@ export async function saveClient(values: ClientFormValues, editing?: ClientOverv
       status: "planned",
       scheduled_at: scheduledAt,
       work_type: clean(values.plannedWork) ?? "Плановое обслуживание",
+      visit_confirmed: false,
     });
     if (error) throw error;
   }
 
   return editing.id;
+}
+
+export async function savePlannedVisit(
+  clientRecord: ClientOverview,
+  dateTimeValue: string,
+  confirmed: boolean,
+) {
+  const client = getClientOrThrow();
+  const scheduledAt = toIsoTimestamp(dateTimeValue);
+
+  if (confirmed && !scheduledAt) {
+    throw new Error("Укажите дату и время визита, прежде чем отмечать согласование.");
+  }
+
+  if (!scheduledAt) {
+    if (!clientRecord.planned_visit_id) return;
+
+    const { error } = await client
+      .from("client_service_visits")
+      .update({ status: "cancelled", visit_confirmed: false })
+      .eq("id", clientRecord.planned_visit_id)
+      .eq("status", "planned");
+    if (error) throw error;
+    return;
+  }
+
+  if (clientRecord.planned_visit_id) {
+    const { error } = await client
+      .from("client_service_visits")
+      .update({
+        scheduled_at: scheduledAt,
+        visit_confirmed: confirmed,
+      })
+      .eq("id", clientRecord.planned_visit_id)
+      .eq("status", "planned");
+    if (error) throw error;
+    return;
+  }
+
+  const { error } = await client.from("client_service_visits").insert({
+    client_id: clientRecord.id,
+    status: "planned",
+    scheduled_at: scheduledAt,
+    work_type: "Регламентное обслуживание",
+    visit_confirmed: confirmed,
+  });
+  if (error) throw error;
 }
 
 export async function markClientServiced(clientRecord: ClientOverview) {
@@ -195,7 +244,7 @@ export async function markClientServiced(clientRecord: ClientOverview) {
   if (clientRecord.planned_visit_id) {
     const { error } = await client
       .from("client_service_visits")
-      .update({ status: "cancelled" })
+      .update({ status: "cancelled", visit_confirmed: false })
       .eq("id", clientRecord.planned_visit_id)
       .eq("status", "planned");
     if (error) throw error;

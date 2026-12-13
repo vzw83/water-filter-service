@@ -41,7 +41,7 @@ npm run dev
 - `/reviews/admin` — администрирование отзывов
 - `/reviews/admin/reset-password` и `/reviews/admin/update-password` — восстановление пароля
 - `/clients/admin` — общая база клиентов
-- `/clients/admin/next-week` — клиенты, которым пора на обслуживание на следующей неделе, и просроченные ТО
+- `/clients/admin/next-week` — согласование дат визитов, список ТО на следующую неделю и просроченные ТО; выгрузка расписания в `.xlsx`
 
 ## GitHub Pages
 

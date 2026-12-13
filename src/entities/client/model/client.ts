@@ -16,6 +16,7 @@ export type ClientOverview = {
   planned_visit_id: string | null;
   scheduled_at: string | null;
   planned_work: string | null;
+  visit_confirmed: boolean;
 };
 
 export type ClientFilters = {

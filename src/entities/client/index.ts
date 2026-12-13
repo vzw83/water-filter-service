@@ -5,4 +5,5 @@ export {
   getOverdueClients,
   markClientServiced,
   saveClient,
+  savePlannedVisit,
 } from "./model/clientRepository";

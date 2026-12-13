@@ -54,89 +54,107 @@
   letter-spacing: var(--heading-letter-spacing);
 }
 
-.list {
-  display: grid;
-  gap: var(--spacing-3);
+.headerActions {
+  display: flex;
+  justify-content: flex-start;
+  margin-top: var(--spacing-4);
 }
 
-.card {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: var(--spacing-5);
-  padding: var(--spacing-5);
+.tableWrap {
+  max-width: 100%;
+  overflow-x: auto;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
+  -webkit-overflow-scrolling: touch;
+}
+
+.table {
+  width: 100%;
+  min-width: 1180px;
+  border-collapse: collapse;
   background: var(--color-background);
+  text-align: left;
 }
 
-.cardMain {
-  min-width: 0;
+.table th,
+.table td {
+  padding: var(--spacing-3);
+  border-bottom: 1px solid var(--color-border);
+  vertical-align: top;
 }
 
-.cardHeading {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--spacing-3);
-}
-
-.clientName {
-  margin: 0;
-  font-size: var(--font-size-lg);
-  font-weight: var(--font-weight-bold);
-  overflow-wrap: anywhere;
-}
-
-.dueDate {
-  margin: var(--spacing-1) 0 0;
-  color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
-}
-
-.dueDate strong {
-  color: var(--color-primary);
-}
-
-.systemNumber {
-  flex: 0 0 auto;
-  padding: var(--spacing-1) var(--spacing-2);
-  border-radius: var(--radius-full);
+.table th {
+  position: sticky;
+  z-index: 1;
+  top: 0;
   background: var(--color-surface);
   color: var(--color-text-muted);
   font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
+  white-space: nowrap;
 }
 
-.details {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--spacing-3) var(--spacing-6);
-  margin: var(--spacing-4) 0 0;
-}
-
-.details div {
-  min-width: 0;
-}
-
-.details dt {
-  color: var(--color-text-muted);
-  font-size: var(--font-size-xs);
-}
-
-.details dd {
-  margin: var(--spacing-1) 0 0;
-  overflow-wrap: anywhere;
+.table td {
   font-size: var(--font-size-sm);
 }
 
-.details a {
+.table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.systemCell {
+  display: grid;
+  min-width: 150px;
+  gap: var(--spacing-2);
+}
+
+.agreement {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-2);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+}
+
+.agreement input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--color-primary);
+}
+
+.table td a {
   color: var(--color-primary);
   text-decoration-thickness: 1px;
   text-underline-offset: 0.15em;
+  white-space: nowrap;
 }
 
-.workType {
-  grid-column: 1 / -1;
+.scheduleInput {
+  display: grid;
+  min-width: 190px;
+  gap: var(--spacing-2);
+}
+
+.scheduleInput input {
+  min-height: 40px;
+  padding: var(--spacing-2);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-background);
+  color: var(--color-text);
+  font: inherit;
+}
+
+.scheduleInput input:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.rowError {
+  color: var(--color-danger);
+  font-size: var(--font-size-xs);
 }
 
 .emptyState,
@@ -169,23 +187,13 @@
     width: min(100% - 2 * var(--spacing-4), 1100px);
   }
 
-  .card {
-    grid-template-columns: 1fr;
-    justify-items: start;
-    padding: var(--spacing-4);
-  }
-
-  .card > button {
+  .headerActions,
+  .headerActions button {
     width: 100%;
   }
-}
 
-@media (max-width: 420px) {
-  .details {
-    grid-template-columns: 1fr;
-  }
-
-  .systemNumber {
-    display: none;
+  .table th,
+  .table td {
+    padding: var(--spacing-2);
   }
 }
