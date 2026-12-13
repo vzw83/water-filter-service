@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@/src/shared/ui/button";
 import {
   getClientsDueBetween,
@@ -125,7 +125,7 @@ function ClientCard({
 }
 
 export function NextWeekClients() {
-  const week = useMemo(() => getNextWeekRange(), []);
+  const [week, setWeek] = useState<ReturnType<typeof getNextWeekRange> | null>(null);
   const [dueClients, setDueClients] = useState<ClientOverview[]>([]);
   const [overdueClients, setOverdueClients] = useState<ClientOverview[]>([]);
   const [loading, setLoading] = useState(true);
@@ -135,6 +135,20 @@ export function NextWeekClients() {
   const [refreshKey, setRefreshKey] = useState(0);
 
   useEffect(() => {
+    let active = true;
+    const timer = window.setTimeout(() => {
+      if (active) setWeek(getNextWeekRange());
+    }, 0);
+
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!week) return;
+
     let active = true;
 
     void Promise.all([
@@ -189,7 +203,9 @@ export function NextWeekClients() {
         <p className={styles.eyebrow}>Планирование обслуживания</p>
         <h1 className={styles.title}>Клиенты следующей недели</h1>
         <p className={styles.description}>
-          {week.label}. Срок рассчитывается от последнего выполненного ТО с учётом интервала клиента.
+          {week
+            ? `${week.label}. Срок рассчитывается от последнего выполненного ТО с учётом интервала клиента.`
+            : "Рассчитываем даты обслуживания…"}
         </p>
       </header>
 
