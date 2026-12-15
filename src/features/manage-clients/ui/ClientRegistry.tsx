@@ -5,6 +5,7 @@ import { Button } from "@/src/shared/ui/button";
 import {
   getClients,
   saveClient,
+  setClientForceNextWeek,
   type ClientFilters,
   type ClientFormValues,
   type ClientOverview,
@@ -63,6 +64,7 @@ export function ClientRegistry() {
   const [formError, setFormError] = useState("");
   const [formMessage, setFormMessage] = useState("");
   const [saving, setSaving] = useState(false);
+  const [forceNextWeekBusyId, setForceNextWeekBusyId] = useState<string | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
   const [editingClient, setEditingClient] = useState<ClientOverview | null>(null);
   const [values, setValues] = useState<ClientFormValues>(emptyForm);
@@ -156,6 +158,21 @@ export function ClientRegistry() {
     setFilters(emptyFilters);
     setAppliedFilters(emptyFilters);
     setRefreshKey((current) => current + 1);
+  }
+
+  async function toggleForceNextWeek(client: ClientOverview, force: boolean) {
+    setForceNextWeekBusyId(client.id);
+    setListError("");
+    try {
+      await setClientForceNextWeek(client.id, force);
+      setClients((current) => current.map((item) =>
+        item.id === client.id ? { ...item, force_next_week: force } : item,
+      ));
+    } catch (error) {
+      setListError(error instanceof Error ? error.message : "Не удалось изменить перенос на следующую неделю.");
+    } finally {
+      setForceNextWeekBusyId(null);
+    }
   }
 
   return (
@@ -379,6 +396,7 @@ export function ClientRegistry() {
                   <th scope="col">Следующее ТО</th>
                   <th scope="col">Назначенный визит</th>
                   <th scope="col">Планируемые работы</th>
+                  <th scope="col">Следующая неделя</th>
                   <th scope="col"><span className={styles.visuallyHidden}>Действия</span></th>
                 </tr>
               </thead>
@@ -393,6 +411,18 @@ export function ClientRegistry() {
                     <td>{formatDate(client.next_service_date)}</td>
                     <td>{client.scheduled_at ? new Date(client.scheduled_at).toLocaleString("ru-RU") : "—"}</td>
                     <td>{client.planned_work || "—"}</td>
+                    <td>
+                      <label className={styles.forceNextWeek}>
+                        <input
+                          aria-label={`Принудительно перенести ${fullName(client)} на следующую неделю`}
+                          checked={client.force_next_week}
+                          disabled={forceNextWeekBusyId === client.id}
+                          onChange={(event) => void toggleForceNextWeek(client, event.target.checked)}
+                          type="checkbox"
+                        />
+                        <span>{client.force_next_week ? "Перенос включён" : "Перенести"}</span>
+                      </label>
+                    </td>
                     <td>
                       <Button as="button" type="button" variant="text" onClick={() => editClient(client)}>
                         Изменить

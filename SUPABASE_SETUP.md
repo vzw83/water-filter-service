@@ -16,8 +16,9 @@ Open **SQL Editor** in the Supabase dashboard and run the files from `supabase/m
 2. `20261103001000_site_visits.sql`
 3. `20261212000000_client_registry.sql`
 4. `20261213000000_confirm_client_visits.sql`
+5. `20261215000000_force_next_week.sql`
 
-The second migration adds the visit counter and admin-only statistics function. It counts one visit per browser tab session and does not store IP addresses. The third migration creates the admin-only client database and service schedule; it depends on the `is_admin()` function from the first migration. The fourth adds the appointment-confirmation flag used by the weekly schedule.
+The second migration adds the visit counter and admin-only statistics function. It counts one visit per browser tab session and does not store IP addresses. The third migration creates the admin-only client database and service schedule; it depends on the `is_admin()` function from the first migration. The fourth adds the appointment-confirmation flag used by the weekly schedule. The fifth adds a per-client flag in the registry to force the client into the next week's list; completing service clears the flag.
 
 After deploying the site, manage clients at `/clients/admin`; the weekly due and overdue lists are at `/clients/admin/next-week`.
 

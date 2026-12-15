@@ -6,4 +6,5 @@ export {
   markClientServiced,
   saveClient,
   savePlannedVisit,
+  setClientForceNextWeek,
 } from "./model/clientRepository";

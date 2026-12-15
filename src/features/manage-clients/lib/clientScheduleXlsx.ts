@@ -20,9 +20,10 @@ const columns = [
   { title: "Договорились", width: 16 },
   { title: "Дата и время визита", width: 24 },
   { title: "Вид работ", width: 34 },
+  { title: "Принудительно на следующую неделю", width: 32 },
 ];
 
-const columnLetters = "ABCDEFGHIJKLM";
+const columnLetters = "ABCDEFGHIJKLMN";
 const excelEpoch = Date.UTC(1899, 11, 30);
 
 function escapeXml(value: string) {
@@ -90,6 +91,7 @@ function clientRow(client: ClientOverview, rowNumber: number) {
   cells.push(inlineStringCell(`K${rowNumber}`, client.visit_confirmed ? "Да" : "Нет"));
   cells.push(dateCell(`L${rowNumber}`, client.scheduled_at, 3, true));
   cells.push(inlineStringCell(`M${rowNumber}`, client.planned_work ?? ""));
+  cells.push(inlineStringCell(`N${rowNumber}`, client.force_next_week ? "Да" : "Нет"));
 
   return rowXml(rowNumber, cells);
 }
@@ -110,7 +112,7 @@ function worksheetXml({ rows }: ScheduleSheet) {
   <sheetFormatPr defaultRowHeight="18"/>
   <cols>${columnXml}</cols>
   <sheetData>${rowXml(1, headerCells)}${dataRows.join("")}</sheetData>
-  <autoFilter ref="A1:M${lastRow}"/>
+  <autoFilter ref="A1:N${lastRow}"/>
   <pageMargins left="0.3" right="0.3" top="0.5" bottom="0.5" header="0.2" footer="0.2"/>
 </worksheet>`;
 }

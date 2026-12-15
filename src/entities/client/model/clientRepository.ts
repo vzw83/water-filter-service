@@ -77,8 +77,7 @@ export async function getClientsDueBetween(start: string, endExclusive: string) 
   const { data, error } = await getClientOrThrow()
     .from("client_service_overview")
     .select("*")
-    .gte("next_service_date", start)
-    .lt("next_service_date", endExclusive)
+    .or(`force_next_week.eq.true,and(next_service_date.gte.${start},next_service_date.lt.${endExclusive})`)
     .order("next_service_date", { ascending: true })
     .order("last_name", { ascending: true });
 
@@ -90,12 +89,22 @@ export async function getOverdueClients(before: string) {
   const { data, error } = await getClientOrThrow()
     .from("client_service_overview")
     .select("*")
+    .eq("force_next_week", false)
     .lt("next_service_date", before)
     .order("next_service_date", { ascending: true })
     .order("last_name", { ascending: true });
 
   if (error) throw error;
   return (data ?? []) as ClientOverview[];
+}
+
+export async function setClientForceNextWeek(clientId: string, force: boolean) {
+  const { error } = await getClientOrThrow()
+    .from("clients")
+    .update({ force_next_week: force })
+    .eq("id", clientId);
+
+  if (error) throw error;
 }
 
 export async function saveClient(values: ClientFormValues, editing?: ClientOverview | null) {
@@ -238,6 +247,7 @@ export async function markClientServiced(clientRecord: ClientOverview) {
       .eq("id", clientRecord.planned_visit_id)
       .eq("status", "planned");
     if (error) throw error;
+    await setClientForceNextWeek(clientRecord.id, false);
     return;
   }
 
@@ -257,4 +267,5 @@ export async function markClientServiced(clientRecord: ClientOverview) {
     work_type: "Регламентное обслуживание",
   });
   if (error) throw error;
+  await setClientForceNextWeek(clientRecord.id, false);
 }
