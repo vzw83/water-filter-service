@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
+  <title id="title">Лёгкая вода — знак чистой воды</title>
+  <desc id="desc">Голубая капля с белым щитом и галочкой, справа сверху четырёхлучевой блеск.</desc>
+  <defs>
+    <linearGradient id="drop" x1="120" y1="70" x2="390" y2="440" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#35C4C8"/>
+      <stop offset="0.52" stop-color="#0799B5"/>
+      <stop offset="1" stop-color="#086B9C"/>
+    </linearGradient>
+    <linearGradient id="shine" x1="150" y1="130" x2="235" y2="300" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity=".82"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Water drop -->
+  <path d="M224 48
+           C188 104 88 220 88 319
+           C88 414 158 476 256 476
+           C354 476 424 414 424 319
+           C424 220 324 104 288 48
+           C272 23 240 23 224 48Z"
+        fill="url(#drop)"/>
+  <!-- Subtle glossy reflection -->
+  <path d="M218 91
+           C177 151 126 237 126 306
+           C126 326 130 344 138 359
+           C145 274 198 190 242 119
+           C252 103 233 79 218 91Z"
+        fill="url(#shine)"/>
+  <!-- Shield -->
+  <path d="M256 185 L346 218 V292
+           C346 355 308 394 256 421
+           C204 394 166 355 166 292 V218Z"
+        fill="none" stroke="#FFFFFF" stroke-width="17"
+        stroke-linejoin="round"/>
+  <!-- Check -->
+  <path d="M211 294 L243 326 L306 261"
+        fill="none" stroke="#FFFFFF" stroke-width="19"
+        stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Four-point sparkle, right of drop tip and above its highest point -->
+  <path d="M393 16
+           C400 43 408 51 435 58
+           C408 65 400 73 393 100
+           C386 73 378 65 351 58
+           C378 51 386 43 393 16Z"
+        fill="#35C4C8"/>
+  <circle cx="441" cy="24" r="7" fill="#9AE9E8"/>
+</svg>
