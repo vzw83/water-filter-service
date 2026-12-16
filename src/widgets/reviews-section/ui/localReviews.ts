@@ -6,6 +6,7 @@ export type LocalReviewRecord = {
   createdAt: string;
   status: "pending" | "approved";
   photo: Blob | null;
+  video?: Blob | null;
 };
 
 const DATABASE_NAME = "filter-support-local-reviews";

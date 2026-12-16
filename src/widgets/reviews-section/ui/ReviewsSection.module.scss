@@ -141,6 +141,12 @@
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
   background: var(--color-background);
+  cursor: pointer;
+}
+
+.reviewCard:focus-visible {
+  outline: 3px solid var(--color-primary);
+  outline-offset: 3px;
 }
 
 .reviewHeading {
@@ -191,6 +197,17 @@
   object-fit: cover;
 }
 
+.reviewVideo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  flex: 1 1 auto;
+  border-radius: var(--radius-md);
+  background: #000;
+  object-fit: cover;
+}
+
 .photoButton {
   display: flex;
   width: 100%;
@@ -212,24 +229,64 @@
   outline-offset: 3px;
 }
 
-.photoViewer {
+.reviewDialogBackdrop {
   position: fixed;
   z-index: 1000;
   inset: 0;
   display: grid;
   place-items: center;
-  padding: 4rem 1.5rem 1.5rem;
+  padding: 1.5rem;
+  overflow-y: auto;
   background: rgb(0 0 0 / 88%);
-  cursor: zoom-out;
 }
 
-.expandedPhoto {
+.reviewDialog {
+  position: relative;
+  width: min(100%, 720px);
+  max-height: calc(100dvh - 3rem);
+  padding: var(--spacing-8);
+  overflow-y: auto;
+  border-radius: var(--radius-md);
+  background: var(--color-background);
+}
+
+.dialogTitle {
+  margin: 0;
+  padding-right: 3rem;
+  font-size: var(--heading-2-size);
+  line-height: var(--heading-line-height);
+  overflow-wrap: anywhere;
+}
+
+.dialogRating {
+  margin: var(--spacing-4) 0 0;
+  color: #d99b14;
+  letter-spacing: 0.08em;
+}
+
+.dialogRating span {
+  color: var(--color-text-muted);
+  letter-spacing: normal;
+}
+
+.dialogStatus {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.dialogComment {
+  margin: var(--spacing-5) 0;
+  line-height: var(--line-height-relaxed);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.dialogPhoto {
   display: block;
-  max-width: min(100%, 1400px);
-  max-height: calc(100vh - 6rem);
+  width: 100%;
+  max-height: 65dvh;
   border-radius: var(--radius-md);
   object-fit: contain;
-  cursor: default;
 }
 
 .photoClose {
@@ -282,5 +339,14 @@ button.reviewAction {
 
   .masterPhoto {
     width: min(220px, 100%);
+  }
+
+  .reviewDialogBackdrop {
+    padding: 0.75rem;
+  }
+
+  .reviewDialog {
+    max-height: calc(100dvh - 1.5rem);
+    padding: var(--spacing-6) var(--spacing-4);
   }
 }

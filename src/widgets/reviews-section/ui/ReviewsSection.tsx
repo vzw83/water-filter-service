@@ -18,7 +18,7 @@ export function ReviewsSection({ mode = "public" }: ReviewsSectionProps) {
   const isAdmin = mode === "admin";
   const [reviews, setReviews] = useState<Review[]>([]);
   const localPhotoUrls = useRef(new Set<string>());
-  const [expandedPhoto, setExpandedPhoto] = useState<{ url: string; alt: string } | null>(null);
+  const [selectedReview, setSelectedReview] = useState<Review | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [storageError, setStorageError] = useState(false);
   const storageMode = getReviewStorageMode();
@@ -28,7 +28,7 @@ export function ReviewsSection({ mode = "public" }: ReviewsSectionProps) {
       const loadedReviews = await getReviews(isAdmin);
       localPhotoUrls.current.forEach((url) => URL.revokeObjectURL(url));
       localPhotoUrls.current = new Set(loadedReviews.flatMap((review) =>
-        review.storage === "local" && review.photoUrl ? [review.photoUrl] : [],
+        review.storage === "local" ? [review.photoUrl, review.videoUrl].filter((url): url is string => Boolean(url)) : [],
       ));
       setReviews(loadedReviews);
       setStorageError(false);
@@ -49,15 +49,26 @@ export function ReviewsSection({ mode = "public" }: ReviewsSectionProps) {
   }, []);
 
   useEffect(() => {
-    if (!expandedPhoto) return;
+    if (!selectedReview) return;
 
     function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") setExpandedPhoto(null);
+      if (event.key === "Escape") setSelectedReview(null);
     }
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [expandedPhoto]);
+  }, [selectedReview]);
+
+  useEffect(() => {
+    if (!selectedReview) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => { document.body.style.overflow = previousOverflow; };
+  }, [selectedReview]);
+
+  function openReview(review: Review) {
+    setSelectedReview(review);
+  }
 
   async function submitReview(review: NewReview): Promise<"local" | "cloud"> {
     const mode = await saveReview(review);
@@ -150,17 +161,18 @@ export function ReviewsSection({ mode = "public" }: ReviewsSectionProps) {
           )}
           <div className={styles.reviewList}>
             {(isAdmin ? pending : published).map((review) => (
-              <article className={styles.reviewCard} key={review.id}>
+              <article className={styles.reviewCard} key={review.id} role="button" tabIndex={0} onClick={() => openReview(review)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); openReview(review); } }} aria-label={`Подробнее об отзыве: ${review.authorName}`}>
                 <div className={styles.reviewHeading}>
                   <h3>{review.authorName}</h3>
                   <span className={styles.reviewStars} aria-label={`${review.rating} из 10 звёзд`}>{"★".repeat(review.rating)}{"☆".repeat(10 - review.rating)}</span>
                 </div>
                 <time className={styles.reviewDate} dateTime={review.createdAt}>{new Date(review.createdAt).toLocaleDateString("ru-RU")}</time>
                 <p className={styles.reviewComment}>{review.comment}</p>
-                {review.photoUrl && <button className={styles.photoButton} type="button" onClick={() => setExpandedPhoto({ url: review.photoUrl!, alt: `Фото к отзыву ${review.authorName}` })} aria-label={`Открыть фото к отзыву ${review.authorName}`}><img className={styles.reviewPhoto} src={review.photoUrl} alt={`Фото к отзыву ${review.authorName}`} /></button>}
+                {review.photoUrl && <div className={styles.photoButton}><img className={styles.reviewPhoto} src={review.photoUrl} alt={`Фото к отзыву ${review.authorName}`} /></div>}
+                {review.videoUrl && <div className={styles.photoButton}><video className={styles.reviewVideo} src={review.videoUrl} preload="metadata" muted aria-label={`Видео к отзыву ${review.authorName}`} /></div>}
                 {isAdmin && <div className={styles.actions}>
-                  <Button className={styles.reviewAction} variant="secondary" onClick={() => void moderate(review, "approved")}>Опубликовать</Button>
-                  <Button className={styles.reviewAction} variant="text" onClick={() => void removeReview(review)}>Удалить</Button>
+                  <Button className={styles.reviewAction} variant="secondary" onClick={(event) => { event.stopPropagation(); void moderate(review, "approved"); }}>Опубликовать</Button>
+                  <Button className={styles.reviewAction} variant="text" onClick={(event) => { event.stopPropagation(); void removeReview(review); }}>Удалить</Button>
                 </div>}
               </article>
             ))}
@@ -171,25 +183,34 @@ export function ReviewsSection({ mode = "public" }: ReviewsSectionProps) {
             {loaded && published.length === 0 && <p className={styles.emptyState}>Пока нет опубликованных отзывов.</p>}
             <div className={styles.reviewList}>
               {published.map((review) => (
-                <article className={styles.reviewCard} key={review.id}>
+                <article className={styles.reviewCard} key={review.id} role="button" tabIndex={0} onClick={() => openReview(review)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); openReview(review); } }} aria-label={`Подробнее об отзыве: ${review.authorName}`}>
                   <div className={styles.reviewHeading}>
                     <h3>{review.authorName}</h3>
                     <span className={styles.reviewStars} aria-label={`${review.rating} из 10 звёзд`}>{"★".repeat(review.rating)}{"☆".repeat(10 - review.rating)}</span>
                   </div>
                   <time className={styles.reviewDate} dateTime={review.createdAt}>{new Date(review.createdAt).toLocaleDateString("ru-RU")}</time>
                   <p className={styles.reviewComment}>{review.comment}</p>
-                  {review.photoUrl && <button className={styles.photoButton} type="button" onClick={() => setExpandedPhoto({ url: review.photoUrl!, alt: `Фото к отзыву ${review.authorName}` })} aria-label={`Открыть фото к отзыву ${review.authorName}`}><img className={styles.reviewPhoto} src={review.photoUrl} alt={`Фото к отзыву ${review.authorName}`} /></button>}
-                  <Button className={styles.reviewAction} variant="text" onClick={() => void removeReview(review)}>Снять с публикации</Button>
+                  {review.photoUrl && <div className={styles.photoButton}><img className={styles.reviewPhoto} src={review.photoUrl} alt={`Фото к отзыву ${review.authorName}`} /></div>}
+                  {review.videoUrl && <div className={styles.photoButton}><video className={styles.reviewVideo} src={review.videoUrl} preload="metadata" muted aria-label={`Видео к отзыву ${review.authorName}`} /></div>}
+                  <Button className={styles.reviewAction} variant="text" onClick={(event) => { event.stopPropagation(); void removeReview(review); }}>Снять с публикации</Button>
                 </article>
               ))}
             </div>
           </section>}
         </section>
       </div>
-      {expandedPhoto && (
-        <div className={styles.photoViewer} role="dialog" aria-modal="true" aria-label="Просмотр фотографии" onClick={() => setExpandedPhoto(null)}>
-          <button className={styles.photoClose} type="button" aria-label="Закрыть фото" onClick={() => setExpandedPhoto(null)}>×</button>
-          <img className={styles.expandedPhoto} src={expandedPhoto.url} alt={expandedPhoto.alt} onClick={(event) => event.stopPropagation()} />
+      {selectedReview && (
+        <div className={styles.reviewDialogBackdrop} role="presentation" onClick={() => setSelectedReview(null)}>
+          <section className={styles.reviewDialog} role="dialog" aria-modal="true" aria-labelledby="review-dialog-title" onClick={(event) => event.stopPropagation()}>
+            <button className={styles.photoClose} type="button" aria-label="Закрыть отзыв" onClick={() => setSelectedReview(null)}>×</button>
+            <h2 className={styles.dialogTitle} id="review-dialog-title">Отзыв {selectedReview.authorName}</h2>
+            <p className={styles.dialogRating} aria-label={`Оценка ${selectedReview.rating} из 10`}>{"★".repeat(selectedReview.rating)}{"☆".repeat(10 - selectedReview.rating)} <span>{selectedReview.rating}/10</span></p>
+            <time className={styles.reviewDate} dateTime={selectedReview.createdAt}>{new Date(selectedReview.createdAt).toLocaleDateString("ru-RU")}</time>
+            {isAdmin && <p className={styles.dialogStatus}>Статус: {selectedReview.status === "pending" ? "ожидает проверки" : "опубликован"}</p>}
+            <p className={styles.dialogComment}>{selectedReview.comment}</p>
+            {selectedReview.photoUrl && <img className={styles.dialogPhoto} src={selectedReview.photoUrl} alt={`Фото к отзыву ${selectedReview.authorName}`} />}
+            {selectedReview.videoUrl && <video className={styles.dialogPhoto} src={selectedReview.videoUrl} controls playsInline preload="metadata" aria-label={`Видео к отзыву ${selectedReview.authorName}`} />}
+          </section>
         </div>
       )}
     </main>

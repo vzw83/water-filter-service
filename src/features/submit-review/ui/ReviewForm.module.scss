@@ -167,6 +167,11 @@
   object-fit: cover;
 }
 
+.photoPreview:global(video) {
+  background: #000;
+  object-fit: contain;
+}
+
 .submitArea {
   display: grid;
   justify-items: start;

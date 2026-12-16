@@ -10,7 +10,7 @@ export type NewReview = {
   authorName: string;
   rating: number;
   comment: string;
-  photo: Blob | null;
+  media: File | null;
 };
 
 type ReviewFormProps = {
@@ -22,27 +22,23 @@ export function ReviewForm({ onSubmit }: ReviewFormProps) {
   const [isSaving, setIsSaving] = useState(false);
   const [selectedRating, setSelectedRating] = useState(0);
   const [hoveredRating, setHoveredRating] = useState(0);
-  const [photoPreview, setPhotoPreview] = useState<string | null>(null);
+  const [mediaPreview, setMediaPreview] = useState<{ url: string; type: string } | null>(null);
   const highlightedRating = hoveredRating || selectedRating;
 
   useEffect(() => () => {
-    if (photoPreview) URL.revokeObjectURL(photoPreview);
-  }, [photoPreview]);
+    if (mediaPreview) URL.revokeObjectURL(mediaPreview.url);
+  }, [mediaPreview]);
 
-  function handlePhotoChange(event: ChangeEvent<HTMLInputElement>) {
+  function handleMediaChange(event: ChangeEvent<HTMLInputElement>) {
     const file = event.currentTarget.files?.[0];
-    if (!file) {
-      setPhotoPreview(null);
-      return;
-    }
-    setPhotoPreview(URL.createObjectURL(file));
+    setMediaPreview(file ? { url: URL.createObjectURL(file), type: file.type } : null);
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
     const data = new FormData(form);
-    const file = data.get("photo");
+    const file = data.get("media");
     setIsSaving(true);
     setMessage("");
 
@@ -51,11 +47,11 @@ export function ReviewForm({ onSubmit }: ReviewFormProps) {
         authorName: String(data.get("authorName")).trim(),
         rating: Number(data.get("rating")),
         comment: String(data.get("comment")).trim(),
-        photo: file instanceof File && file.size ? file : null,
+        media: file instanceof File && file.size ? file : null,
       });
       form.reset();
       setSelectedRating(0);
-      setPhotoPreview(null);
+      setMediaPreview(null);
       setMessage(storageMode === "local"
         ? "Отзыв сохранён в этом браузере и ожидает проверки."
         : "Отзыв отправлен и ожидает проверки.");
@@ -72,7 +68,7 @@ export function ReviewForm({ onSubmit }: ReviewFormProps) {
         <p className={styles.eyebrow}>Ваш опыт важен</p>
         <h2 className={styles.title} id="review-form-title">Оставить отзыв</h2>
         <p className={styles.intro}>
-          Расскажите о работе Владимира и приложите фото результата, если хотите.
+          Расскажите о работе Владимира и приложите фото или короткое видео, если хотите.
         </p>
       </div>
 
@@ -121,16 +117,18 @@ export function ReviewForm({ onSubmit }: ReviewFormProps) {
         </label>
 
         <label className={styles.field}>
-          <span>Фото результата <span className={styles.optional}>(необязательно, до 5 МБ)</span></span>
+          <span>Фото или видео <span className={styles.optional}>(необязательно; фото до 5 МБ, видео до 20 МБ)</span></span>
           <span className={styles.fileRow}>
             <input
               className={styles.fileInput}
               type="file"
-              name="photo"
-              accept="image/jpeg,image/png,image/webp"
-              onChange={handlePhotoChange}
+              name="media"
+              accept="image/jpeg,image/png,image/webp,video/mp4,video/webm"
+              onChange={handleMediaChange}
             />
-            {photoPreview && <img className={styles.photoPreview} src={photoPreview} alt="Предпросмотр выбранного фото" />}
+            {mediaPreview?.type.startsWith("video/")
+              ? <video className={styles.photoPreview} src={mediaPreview.url} aria-label="Предпросмотр выбранного видео" muted controls />
+              : mediaPreview && <img className={styles.photoPreview} src={mediaPreview.url} alt="Предпросмотр выбранного фото" />}
           </span>
         </label>
 

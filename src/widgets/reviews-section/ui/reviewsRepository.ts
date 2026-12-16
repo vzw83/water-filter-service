@@ -13,8 +13,11 @@ export type Review = {
   status: ReviewStatus;
   photoUrl: string | null;
   photoPath: string | null;
+  videoUrl: string | null;
+  videoPath: string | null;
   storage: ReviewStorageMode;
   localPhoto?: Blob | null;
+  localVideo?: Blob | null;
 };
 
 type ReviewRow = {
@@ -25,6 +28,7 @@ type ReviewRow = {
   created_at: string;
   status: ReviewStatus;
   photo_path: string | null;
+  video_path: string | null;
 };
 
 function clientOrThrow() {
@@ -48,8 +52,11 @@ export async function getReviews(isAdmin: boolean) {
         ...review,
         photoPath: null,
         photoUrl: review.photo ? URL.createObjectURL(review.photo) : null,
+        videoPath: null,
+        videoUrl: review.video ? URL.createObjectURL(review.video) : null,
         storage: "local",
         localPhoto: review.photo,
+        localVideo: review.video ?? null,
       }));
   }
 
@@ -70,6 +77,10 @@ export async function getReviews(isAdmin: boolean) {
     photoUrl: row.photo_path
       ? client.storage.from("review-photos").getPublicUrl(row.photo_path).data.publicUrl
       : null,
+    videoPath: row.video_path,
+    videoUrl: row.video_path
+      ? client.storage.from("review-videos").getPublicUrl(row.video_path).data.publicUrl
+      : null,
     storage: "cloud",
   }));
 }
@@ -78,16 +89,26 @@ export async function saveReview(input: {
   authorName: string;
   rating: number;
   comment: string;
-  photo: Blob | null;
+  media: File | null;
 }) {
-  if (input.photo && (!["image/jpeg", "image/png", "image/webp"].includes(input.photo.type) || input.photo.size > 5 * 1024 * 1024)) {
-    throw new Error("Выбери фото в формате JPEG, PNG или WebP размером до 5 МБ.");
+  const isImage = input.media?.type.startsWith("image/") ?? false;
+  const allowedTypes = isImage
+    ? ["image/jpeg", "image/png", "image/webp"]
+    : ["video/mp4", "video/webm"];
+  const maxBytes = isImage ? 5 * 1024 * 1024 : 20 * 1024 * 1024;
+  if (input.media && (!allowedTypes.includes(input.media.type) || input.media.size > maxBytes)) {
+    throw new Error("Фото: JPEG, PNG или WebP до 5 МБ; видео: MP4 или WebM до 20 МБ.");
   }
 
   const client = getSupabaseClient();
   if (!client) {
+    const isPhoto = input.media?.type.startsWith("image/") ?? false;
     await saveLocalReview({
-      ...input,
+      authorName: input.authorName,
+      rating: input.rating,
+      comment: input.comment,
+      photo: isPhoto ? input.media : null,
+      video: input.media && !isPhoto ? input.media : null,
       id: crypto.randomUUID(),
       createdAt: new Date().toISOString(),
       status: "pending",
@@ -96,15 +117,23 @@ export async function saveReview(input: {
   }
 
   let photoPath: string | null = null;
+  let videoPath: string | null = null;
 
-  if (input.photo) {
-    const extension = input.photo.type === "image/png" ? "png" : input.photo.type === "image/webp" ? "webp" : "jpg";
-    photoPath = `${crypto.randomUUID()}.${extension}`;
-    const { error } = await client.storage.from("review-photos").upload(photoPath, input.photo, {
-      contentType: input.photo.type,
+  if (input.media) {
+    const isPhoto = input.media.type.startsWith("image/");
+    const extension = input.media.type === "image/png" ? "png"
+      : input.media.type === "image/webp" ? "webp"
+        : input.media.type === "video/webm" ? "webm"
+          : isPhoto ? "jpg" : "mp4";
+    const path = `${crypto.randomUUID()}.${extension}`;
+    const bucket = isPhoto ? "review-photos" : "review-videos";
+    const { error } = await client.storage.from(bucket).upload(path, input.media, {
+      contentType: input.media.type,
       upsert: false,
     });
     if (error) throw error;
+    if (isPhoto) photoPath = path;
+    else videoPath = path;
   }
 
   const { error } = await client.from("reviews").insert({
@@ -112,11 +141,13 @@ export async function saveReview(input: {
     rating: input.rating,
     comment: input.comment,
     photo_path: photoPath,
+    video_path: videoPath,
     status: "pending",
   });
 
   if (error) {
     if (photoPath) await client.storage.from("review-photos").remove([photoPath]);
+    if (videoPath) await client.storage.from("review-videos").remove([videoPath]);
     throw error;
   }
   return "cloud";
@@ -132,6 +163,7 @@ export async function setReviewStatus(review: Review, status: ReviewStatus) {
       createdAt: review.createdAt,
       status,
       photo: review.localPhoto ?? null,
+      video: review.localVideo ?? null,
     });
     return;
   }
@@ -149,6 +181,10 @@ export async function deleteReview(review: Review) {
   if (error) throw error;
   if (review.photoPath) {
     const { error: storageError } = await client.storage.from("review-photos").remove([review.photoPath]);
+    if (storageError) throw storageError;
+  }
+  if (review.videoPath) {
+    const { error: storageError } = await client.storage.from("review-videos").remove([review.videoPath]);
     if (storageError) throw storageError;
   }
 }
