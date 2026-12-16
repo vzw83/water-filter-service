@@ -131,10 +131,36 @@
   margin-top: var(--spacing-4);
 }
 
+.carouselControls {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--spacing-2);
+  margin-top: var(--spacing-4);
+}
+
+button.carouselControl {
+  width: 2.75rem;
+  min-height: 2.75rem;
+  padding: 0;
+  font-size: var(--font-size-lg);
+}
+
+.carouselList {
+  display: flex;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  scroll-behavior: smooth;
+  scroll-padding-inline: var(--spacing-1);
+  scroll-snap-type: inline mandatory;
+  scrollbar-width: thin;
+  padding-block: var(--spacing-1) var(--spacing-3);
+}
+
 .reviewCard {
   display: flex;
   width: 215px;
   height: 300px;
+  flex: 0 0 215px;
   flex-direction: column;
   min-width: 0;
   padding: var(--spacing-3);
@@ -142,6 +168,10 @@
   border-radius: var(--radius-lg);
   background: var(--color-background);
   cursor: pointer;
+}
+
+.carouselList .reviewCard {
+  scroll-snap-align: start;
 }
 
 .reviewCard:focus-visible {

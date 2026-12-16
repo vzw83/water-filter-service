@@ -18,6 +18,7 @@ export function ReviewsSection({ mode = "public" }: ReviewsSectionProps) {
   const isAdmin = mode === "admin";
   const [reviews, setReviews] = useState<Review[]>([]);
   const localPhotoUrls = useRef(new Set<string>());
+  const publishedCarouselRef = useRef<HTMLDivElement>(null);
   const [selectedReview, setSelectedReview] = useState<Review | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [storageError, setStorageError] = useState(false);
@@ -159,7 +160,11 @@ export function ReviewsSection({ mode = "public" }: ReviewsSectionProps) {
           {loaded && (isAdmin ? pending.length === 0 : published.length === 0) && !storageError && (
             <p className={styles.emptyState}>{isAdmin ? "Новых отзывов на проверку нет." : "Одобренные отзывы появятся здесь."}</p>
           )}
-          <div className={styles.reviewList}>
+          {!isAdmin && published.length > 1 && <div className={styles.carouselControls} aria-label="Управление каруселью отзывов">
+            <Button className={styles.carouselControl} variant="secondary" aria-label="Предыдущие отзывы" aria-controls="published-reviews-carousel" onClick={() => publishedCarouselRef.current?.scrollBy({ left: -230, behavior: "smooth" })}>←</Button>
+            <Button className={styles.carouselControl} variant="secondary" aria-label="Следующие отзывы" aria-controls="published-reviews-carousel" onClick={() => publishedCarouselRef.current?.scrollBy({ left: 230, behavior: "smooth" })}>→</Button>
+          </div>}
+          <div id={!isAdmin ? "published-reviews-carousel" : undefined} ref={!isAdmin ? publishedCarouselRef : undefined} className={`${styles.reviewList} ${!isAdmin ? styles.carouselList : ""}`} role={!isAdmin ? "region" : undefined} aria-roledescription={!isAdmin ? "карусель" : undefined} aria-label={!isAdmin ? "Опубликованные отзывы" : undefined}>
             {(isAdmin ? pending : published).map((review) => (
               <article className={styles.reviewCard} key={review.id} role="button" tabIndex={0} onClick={() => openReview(review)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); openReview(review); } }} aria-label={`Подробнее об отзыве: ${review.authorName}`}>
                 <div className={styles.reviewHeading}>
