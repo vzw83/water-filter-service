@@ -66,11 +66,16 @@ export async function getClients(filters: ClientFilters = {
   return (data ?? []) as ClientOverview[];
 }
 
-export async function getClientsDueBetween(start: string, endExclusive: string) {
-  const { data, error } = await getClientOrThrow()
+export async function getClientsDueBetween(start: string, endExclusive: string, includeForced = true) {
+  let query = getClientOrThrow()
     .from("client_service_overview")
-    .select("*")
-    .or(`force_next_week.eq.true,and(next_service_date.gte.${start},next_service_date.lt.${endExclusive})`)
+    .select("*");
+
+  query = includeForced
+    ? query.or(`force_next_week.eq.true,and(next_service_date.gte.${start},next_service_date.lt.${endExclusive})`)
+    : query.gte("next_service_date", start).lt("next_service_date", endExclusive);
+
+  const { data, error } = await query
     .order("next_service_date", { ascending: true })
     .order("last_name", { ascending: true });
 
@@ -78,12 +83,15 @@ export async function getClientsDueBetween(start: string, endExclusive: string) 
   return (data ?? []) as ClientOverview[];
 }
 
-export async function getOverdueClients(before: string) {
-  const { data, error } = await getClientOrThrow()
+export async function getOverdueClients(before: string, excludeForced = true) {
+  let query = getClientOrThrow()
     .from("client_service_overview")
     .select("*")
-    .eq("force_next_week", false)
-    .lt("next_service_date", before)
+    .lt("next_service_date", before);
+
+  if (excludeForced) query = query.eq("force_next_week", false);
+
+  const { data, error } = await query
     .order("next_service_date", { ascending: true })
     .order("last_name", { ascending: true });
 

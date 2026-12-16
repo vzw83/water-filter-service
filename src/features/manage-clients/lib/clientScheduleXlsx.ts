@@ -197,9 +197,10 @@ function openXmlFiles(sheets: ScheduleSheet[]) {
 export function createClientScheduleXlsx(
   dueClients: ClientOverview[],
   overdueClients: ClientOverview[],
+  weekSheetName = "Следующая неделя",
 ) {
   const sheets: ScheduleSheet[] = [
-    { name: "Следующая неделя", rows: dueClients },
+    { name: weekSheetName, rows: dueClients },
     { name: "Просрочено", rows: overdueClients },
   ];
 

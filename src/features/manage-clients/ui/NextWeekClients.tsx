@@ -19,11 +19,11 @@ function dateKey(date: Date) {
   return `${year}-${month}-${day}`;
 }
 
-function getNextWeekRange() {
+function getWeekRange(weekNumber: number) {
   const monday = new Date();
   monday.setHours(0, 0, 0, 0);
   const daysUntilNextMonday = ((8 - monday.getDay()) % 7) || 7;
-  monday.setDate(monday.getDate() + daysUntilNextMonday);
+  monday.setDate(monday.getDate() + daysUntilNextMonday + (weekNumber - 1) * 7);
 
   const sunday = new Date(monday);
   sunday.setDate(sunday.getDate() + 6);
@@ -31,6 +31,8 @@ function getNextWeekRange() {
   endExclusive.setDate(endExclusive.getDate() + 1);
 
   return {
+    weekNumber,
+    weekLabel: `${weekNumber}-я неделя`,
     start: dateKey(monday),
     endExclusive: dateKey(endExclusive),
     label: `${new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "long" }).format(monday)} — ${new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "long", year: "numeric" }).format(sunday)}`,
@@ -60,11 +62,13 @@ function ScheduleRow({
   completing,
   onSave,
   onOpenResult,
+  onConfirmedChange,
 }: {
   client: ClientOverview;
   completing: boolean;
   onSave: (client: ClientOverview, scheduledAt: string, confirmed: boolean) => Promise<void>;
   onOpenResult: (client: ClientOverview) => void;
+  onConfirmedChange: (clientId: string, confirmed: boolean) => void;
 }) {
   const initialScheduledAt = formatDateTimeInput(client.scheduled_at) ?? "";
   const [scheduledAt, setScheduledAt] = useState(initialScheduledAt);
@@ -100,7 +104,11 @@ function ScheduleRow({
           <label className={styles.agreement}>
             <input
               checked={confirmed}
-              onChange={(event) => setConfirmed(event.target.checked)}
+              onChange={(event) => {
+                const nextConfirmed = event.target.checked;
+                setConfirmed(nextConfirmed);
+                onConfirmedChange(client.id, nextConfirmed);
+              }}
               type="checkbox"
             />
             <span>Договорились</span>
@@ -157,6 +165,7 @@ function ScheduleTable({
   busyClientId,
   onSave,
   onOpenResult,
+  onConfirmedChange,
 }: {
   title: string;
   titleId: string;
@@ -165,6 +174,7 @@ function ScheduleTable({
   busyClientId: string | null;
   onSave: (client: ClientOverview, scheduledAt: string, confirmed: boolean) => Promise<void>;
   onOpenResult: (client: ClientOverview) => void;
+  onConfirmedChange: (clientId: string, confirmed: boolean) => void;
 }) {
   return (
     <section className={styles.section} aria-labelledby={titleId}>
@@ -197,6 +207,7 @@ function ScheduleTable({
                   completing={busyClientId === client.id}
                   key={`${client.id}:${client.scheduled_at ?? ""}:${client.visit_confirmed}`}
                   onOpenResult={onOpenResult}
+                  onConfirmedChange={onConfirmedChange}
                   onSave={onSave}
                 />
               ))}
@@ -320,9 +331,11 @@ function ServiceResultDialog({
 }
 
 export function NextWeekClients() {
-  const [week, setWeek] = useState<ReturnType<typeof getNextWeekRange> | null>(null);
+  const [selectedWeekNumber, setSelectedWeekNumber] = useState(1);
+  const [week, setWeek] = useState<ReturnType<typeof getWeekRange> | null>(null);
   const [dueClients, setDueClients] = useState<ClientOverview[]>([]);
   const [overdueClients, setOverdueClients] = useState<ClientOverview[]>([]);
+  const [selectedClientIds, setSelectedClientIds] = useState<Set<string>>(() => new Set());
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
@@ -335,28 +348,33 @@ export function NextWeekClients() {
   useEffect(() => {
     let active = true;
     const timer = window.setTimeout(() => {
-      if (active) setWeek(getNextWeekRange());
+      if (active) setWeek(getWeekRange(selectedWeekNumber));
     }, 0);
 
     return () => {
       active = false;
       window.clearTimeout(timer);
     };
-  }, []);
+  }, [selectedWeekNumber]);
 
   useEffect(() => {
-    if (!week) return;
+    if (!week || week.weekNumber !== selectedWeekNumber) return;
 
     let active = true;
 
     void Promise.all([
-      getClientsDueBetween(week.start, week.endExclusive),
-      getOverdueClients(week.start),
+      getClientsDueBetween(week.start, week.endExclusive, selectedWeekNumber === 1),
+      getOverdueClients(week.start, selectedWeekNumber === 1),
     ])
       .then(([due, overdue]) => {
         if (!active) return;
         setDueClients(due);
         setOverdueClients(overdue);
+        setSelectedClientIds(new Set(
+          [...due, ...overdue]
+            .filter((client) => client.visit_confirmed)
+            .map((client) => client.id),
+        ));
       })
       .catch((requestError: unknown) => {
         if (active) {
@@ -372,7 +390,7 @@ export function NextWeekClients() {
     return () => {
       active = false;
     };
-  }, [week, refreshKey]);
+  }, [week, refreshKey, selectedWeekNumber]);
 
   async function completeService(
     client: ClientOverview,
@@ -404,12 +422,33 @@ export function NextWeekClients() {
     setRefreshKey((current) => current + 1);
   }
 
+  function updateExportSelection(clientId: string, selected: boolean) {
+    setSelectedClientIds((current) => {
+      const next = new Set(current);
+      if (selected) next.add(clientId);
+      else next.delete(clientId);
+      return next;
+    });
+  }
+
+  const selectedDueClients = dueClients
+    .filter((client) => selectedClientIds.has(client.id))
+    .map((client) => ({ ...client, visit_confirmed: true }));
+  const selectedOverdueClients = overdueClients
+    .filter((client) => selectedClientIds.has(client.id))
+    .map((client) => ({ ...client, visit_confirmed: true }));
+  const selectedClientCount = selectedDueClients.length + selectedOverdueClients.length;
+
   async function downloadSchedule() {
     setExporting(true);
     setExportError("");
     try {
       const { createClientScheduleXlsx } = await import("../lib/clientScheduleXlsx");
-      const bytes = createClientScheduleXlsx(dueClients, overdueClients);
+      const bytes = createClientScheduleXlsx(
+        selectedDueClients,
+        selectedOverdueClients,
+        `Неделя ${selectedWeekNumber}`,
+      );
       const buffer = new Uint8Array(bytes).buffer as ArrayBuffer;
       const blob = new Blob([buffer], {
         type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
@@ -435,21 +474,42 @@ export function NextWeekClients() {
       <ClientAdminNavigation active="next-week" />
       <header className={styles.pageHeader}>
         <p className={styles.eyebrow}>Планирование обслуживания</p>
-        <h1 className={styles.title}>Клиенты следующей недели</h1>
+        <h1 className={styles.title}>Клиенты на выбранную неделю</h1>
         <p className={styles.description}>
           {week
-            ? `${week.label}. Срок рассчитывается от последнего выполненного ТО с учётом интервала клиента.`
+            ? `${week.weekLabel}: ${week.label}. Срок рассчитывается от последнего выполненного ТО с учётом интервала клиента.`
             : "Рассчитываем даты обслуживания…"}
         </p>
         <div className={styles.headerActions}>
+          <label className={styles.weekSelector}>
+            Неделя для просмотра
+            <select
+              disabled={!week}
+              onChange={(event) => {
+                setLoading(true);
+                setError("");
+                setMessage("");
+                setSelectedWeekNumber(Number(event.target.value));
+              }}
+              value={selectedWeekNumber}
+            >
+      <option value={1}>1-я неделя</option>
+      <option value={2}>2-я неделя</option>
+      <option value={3}>3-я неделя</option>
+      <option value={4}>4-я неделя</option>
+            </select>
+          </label>
+          <span className={styles.selectionCount} aria-live="polite">
+            Для Excel отмечено: {selectedClientCount}
+          </span>
           <Button
             as="button"
             type="button"
             variant="secondary"
-            disabled={exporting || loading || (dueClients.length === 0 && overdueClients.length === 0)}
+            disabled={exporting || loading || selectedClientCount === 0}
             onClick={() => void downloadSchedule()}
           >
-            {exporting ? "Готовим файл…" : "Скачать расписание Excel"}
+            {exporting ? "Готовим файл…" : `Скачать Excel (${selectedClientCount})`}
           </Button>
         </div>
       </header>
@@ -463,13 +523,14 @@ export function NextWeekClients() {
       ) : !error ? (
         <>
           <ScheduleTable
-            title="Срок ТО наступает на следующей неделе"
+            title="Срок ТО в выбранную неделю"
             titleId="due-title"
             clients={dueClients}
-            emptyText="На следующую неделю клиентов по регламенту нет."
+            emptyText="На выбранную неделю клиентов по регламенту нет."
             busyClientId={busyClientId}
             onSave={saveSchedule}
             onOpenResult={setServiceClient}
+            onConfirmedChange={updateExportSelection}
           />
           <ScheduleTable
             title="Просроченные ТО"
@@ -479,6 +540,7 @@ export function NextWeekClients() {
             busyClientId={busyClientId}
             onSave={saveSchedule}
             onOpenResult={setServiceClient}
+            onConfirmedChange={updateExportSelection}
           />
         </>
       ) : null}
