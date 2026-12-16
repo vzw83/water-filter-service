@@ -98,7 +98,7 @@ function ScheduleRow({
         onOpenResult(client);
       }}
     >
-      <td>
+      <td data-label="№ системы / согласование">
         <div className={styles.systemCell}>
           <strong>{client.system_number || "—"}</strong>
           <label className={styles.agreement}>
@@ -115,12 +115,12 @@ function ScheduleRow({
           </label>
         </div>
       </td>
-      <td>{fullName(client)}</td>
-      <td><a href={`tel:${client.phone}`}>{client.phone}</a></td>
-      <td>{[client.district, client.address].filter(Boolean).join(", ") || "—"}</td>
-      <td>{formatDate(client.last_service_date)}</td>
-      <td>{formatDate(client.next_service_date)}</td>
-      <td>
+      <td data-label="ФИО">{fullName(client)}</td>
+      <td data-label="Телефон"><a href={`tel:${client.phone}`}>{client.phone}</a></td>
+      <td data-label="Район / адрес">{[client.district, client.address].filter(Boolean).join(", ") || "—"}</td>
+      <td data-label="Последнее ТО">{formatDate(client.last_service_date)}</td>
+      <td data-label="Срок ТО">{formatDate(client.next_service_date)}</td>
+      <td data-label="Дата и время визита">
         <div className={styles.scheduleInput}>
           <input
             aria-label={`Дата и время визита: ${fullName(client)}`}
@@ -140,9 +140,9 @@ function ScheduleRow({
           {error && <span className={styles.rowError} role="alert">{error}</span>}
         </div>
       </td>
-      <td>{client.planned_work || "—"}</td>
-      <td>{client.recommended_next_work || "—"}</td>
-      <td>
+      <td data-label="Вид работ">{client.planned_work || "—"}</td>
+      <td data-label="Рекомендации к следующему ТО">{client.recommended_next_work || "—"}</td>
+      <td data-label="Действия">
         <Button
           as="button"
           type="button"

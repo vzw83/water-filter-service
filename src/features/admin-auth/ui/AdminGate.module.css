@@ -83,13 +83,20 @@
 
 .signedIn {
   display: flex;
+  min-width: 0;
   align-items: center;
   justify-content: flex-end;
+  flex-wrap: wrap;
   gap: var(--spacing-3);
   width: min(100% - 2 * var(--container-padding), 980px);
   margin: var(--spacing-4) auto 0;
   color: var(--color-text-muted);
   font-size: var(--font-size-sm);
+}
+
+.signedIn span {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .localNotice {

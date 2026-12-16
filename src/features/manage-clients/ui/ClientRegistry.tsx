@@ -405,17 +405,17 @@ export function ClientRegistry() {
               <tbody>
                 {clients.map((client) => (
                   <tr key={client.id}>
-                    <td>{client.system_number || "—"}</td>
-                    <td>{fullName(client)}</td>
-                    <td><a href={`tel:${client.phone}`}>{client.phone}</a></td>
-                    <td>{[client.district, client.address].filter(Boolean).join(", ") || "—"}</td>
-                    <td>{formatDate(client.last_service_date)}</td>
-                    <td>{client.last_service_work || "—"}</td>
-                    <td>{formatDate(client.next_service_date)}</td>
-                    <td>{client.scheduled_at ? new Date(client.scheduled_at).toLocaleString("ru-RU") : "—"}</td>
-                    <td>{client.planned_work || "—"}</td>
-                    <td>{client.recommended_next_work || "—"}</td>
-                    <td>
+                    <td data-label="№ системы">{client.system_number || "—"}</td>
+                    <td data-label="ФИО">{fullName(client)}</td>
+                    <td data-label="Телефон"><a href={`tel:${client.phone}`}>{client.phone}</a></td>
+                    <td data-label="Район / адрес">{[client.district, client.address].filter(Boolean).join(", ") || "—"}</td>
+                    <td data-label="Последнее ТО">{formatDate(client.last_service_date)}</td>
+                    <td data-label="Последние выполненные работы">{client.last_service_work || "—"}</td>
+                    <td data-label="Следующее ТО">{formatDate(client.next_service_date)}</td>
+                    <td data-label="Назначенный визит">{client.scheduled_at ? new Date(client.scheduled_at).toLocaleString("ru-RU") : "—"}</td>
+                    <td data-label="Планируемые работы">{client.planned_work || "—"}</td>
+                    <td data-label="Рекомендации к следующему ТО">{client.recommended_next_work || "—"}</td>
+                    <td data-label="Следующая неделя">
                       <label className={styles.forceNextWeek}>
                         <input
                           aria-label={`Принудительно перенести ${fullName(client)} на следующую неделю`}
@@ -427,7 +427,7 @@ export function ClientRegistry() {
                         <span>{client.force_next_week ? "Перенос включён" : "Перенести"}</span>
                       </label>
                     </td>
-                    <td>
+                    <td data-label="Действия">
                       <Button as="button" type="button" variant="text" onClick={() => editClient(client)}>
                         Изменить
                       </Button>
