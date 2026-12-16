@@ -3,8 +3,8 @@ export {
   getClients,
   getClientsDueBetween,
   getOverdueClients,
-  markClientServiced,
   saveClient,
+  saveClientServiceResult,
   savePlannedVisit,
   setClientForceNextWeek,
 } from "./model/clientRepository";

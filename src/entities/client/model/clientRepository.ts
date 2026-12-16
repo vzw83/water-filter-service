@@ -31,13 +31,6 @@ function clean(value: string) {
   return value.trim() || null;
 }
 
-function localDateKey(date = new Date()) {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
-}
-
 export async function getClients(filters: ClientFilters = {
   lastName: "",
   firstName: "",
@@ -232,40 +225,21 @@ export async function savePlannedVisit(
   if (error) throw error;
 }
 
-export async function markClientServiced(clientRecord: ClientOverview) {
-  const client = getClientOrThrow();
-  const completedOn = localDateKey();
+export async function saveClientServiceResult(
+  clientId: string,
+  completedOn: string,
+  completedWork: string,
+  recommendedNextWork: string,
+) {
+  if (!completedOn) throw new Error("Укажите дату выполненного ТО.");
+  if (!completedWork.trim()) throw new Error("Укажите выполненные работы.");
 
-  const plannedDate = clientRecord.scheduled_at
-    ? localDateKey(new Date(clientRecord.scheduled_at))
-    : null;
-
-  if (clientRecord.planned_visit_id && plannedDate && plannedDate <= completedOn) {
-    const { error } = await client
-      .from("client_service_visits")
-      .update({ status: "completed", completed_on: completedOn })
-      .eq("id", clientRecord.planned_visit_id)
-      .eq("status", "planned");
-    if (error) throw error;
-    await setClientForceNextWeek(clientRecord.id, false);
-    return;
-  }
-
-  if (clientRecord.planned_visit_id) {
-    const { error } = await client
-      .from("client_service_visits")
-      .update({ status: "cancelled", visit_confirmed: false })
-      .eq("id", clientRecord.planned_visit_id)
-      .eq("status", "planned");
-    if (error) throw error;
-  }
-
-  const { error } = await client.from("client_service_visits").insert({
-    client_id: clientRecord.id,
-    status: "completed",
-    completed_on: completedOn,
-    work_type: "Регламентное обслуживание",
+  const { error } = await getClientOrThrow().rpc("admin_complete_client_service", {
+    p_client_id: clientId,
+    p_completed_on: completedOn,
+    p_completed_work: completedWork.trim(),
+    p_recommended_next_work: clean(recommendedNextWork),
   });
+
   if (error) throw error;
-  await setClientForceNextWeek(clientRecord.id, false);
 }

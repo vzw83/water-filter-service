@@ -102,6 +102,14 @@
   border-bottom: 0;
 }
 
+.clickableRow {
+  cursor: pointer;
+}
+
+.clickableRow:hover td {
+  background: var(--color-surface-hover);
+}
+
 .systemCell {
   display: grid;
   min-width: 150px;
@@ -157,6 +165,122 @@
   font-size: var(--font-size-xs);
 }
 
+.resultDialog {
+  width: min(560px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  padding: var(--spacing-6);
+  overflow: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  background: var(--color-background);
+  box-shadow: var(--shadow-lg);
+  color: var(--color-text);
+}
+
+.resultDialog::backdrop {
+  background: rgb(10 25 30 / 48%);
+  backdrop-filter: blur(2px);
+}
+
+.resultForm {
+  display: grid;
+  gap: var(--spacing-4);
+}
+
+.resultHeading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--spacing-4);
+  margin-bottom: var(--spacing-2);
+}
+
+.resultTitle {
+  margin: 0;
+  font-size: var(--font-size-xl);
+  font-weight: var(--heading-weight);
+  line-height: var(--heading-line-height);
+}
+
+.resultAddress {
+  margin: var(--spacing-2) 0 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.closeDialog {
+  display: inline-flex;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: 1.5rem;
+  cursor: pointer;
+}
+
+.closeDialog:hover:not(:disabled) {
+  background: var(--color-surface-hover);
+  color: var(--color-text);
+}
+
+.resultField {
+  display: grid;
+  gap: var(--spacing-2);
+  color: var(--color-text);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+}
+
+.resultField input,
+.resultField textarea {
+  width: 100%;
+  min-width: 0;
+  padding: var(--spacing-3);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-background);
+  color: var(--color-text);
+  font: inherit;
+  font-weight: var(--font-weight-regular);
+}
+
+.resultField input {
+  min-height: 44px;
+}
+
+.resultField textarea {
+  min-height: 104px;
+  resize: vertical;
+}
+
+.resultField input:focus-visible,
+.resultField textarea:focus-visible,
+.closeDialog:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.resultError {
+  margin: 0;
+  color: var(--color-danger);
+  font-size: var(--font-size-sm);
+}
+
+.resultActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--spacing-3);
+  margin-top: var(--spacing-2);
+}
+
 .emptyState,
 .success,
 .error {
@@ -195,5 +319,13 @@
   .table th,
   .table td {
     padding: var(--spacing-2);
+  }
+
+  .resultDialog {
+    padding: var(--spacing-4);
+  }
+
+  .resultActions button {
+    flex: 1 1 auto;
   }
 }

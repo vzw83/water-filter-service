@@ -1,4 +1,7 @@
 .navigation {
+  position: sticky;
+  top: 80px;
+  z-index: calc(var(--z-sticky) - 1);
   display: flex;
   flex-wrap: wrap;
   gap: var(--spacing-2);
@@ -7,6 +10,12 @@
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
   background: var(--color-surface);
+}
+
+@media (max-width: 560px) {
+  .navigation {
+    top: 103px;
+  }
 }
 
 .link {

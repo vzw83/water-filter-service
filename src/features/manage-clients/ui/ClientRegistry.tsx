@@ -393,9 +393,11 @@ export function ClientRegistry() {
                   <th scope="col">Телефон</th>
                   <th scope="col">Район / адрес</th>
                   <th scope="col">Последнее ТО</th>
+                  <th scope="col">Последние выполненные работы</th>
                   <th scope="col">Следующее ТО</th>
                   <th scope="col">Назначенный визит</th>
                   <th scope="col">Планируемые работы</th>
+                  <th scope="col">Рекомендации к следующему ТО</th>
                   <th scope="col">Следующая неделя</th>
                   <th scope="col"><span className={styles.visuallyHidden}>Действия</span></th>
                 </tr>
@@ -408,9 +410,11 @@ export function ClientRegistry() {
                     <td><a href={`tel:${client.phone}`}>{client.phone}</a></td>
                     <td>{[client.district, client.address].filter(Boolean).join(", ") || "—"}</td>
                     <td>{formatDate(client.last_service_date)}</td>
+                    <td>{client.last_service_work || "—"}</td>
                     <td>{formatDate(client.next_service_date)}</td>
                     <td>{client.scheduled_at ? new Date(client.scheduled_at).toLocaleString("ru-RU") : "—"}</td>
                     <td>{client.planned_work || "—"}</td>
+                    <td>{client.recommended_next_work || "—"}</td>
                     <td>
                       <label className={styles.forceNextWeek}>
                         <input

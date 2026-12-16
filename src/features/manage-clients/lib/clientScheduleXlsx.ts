@@ -8,22 +8,18 @@ type ScheduleSheet = {
 
 const columns = [
   { title: "№ системы", width: 16 },
-  { title: "Фамилия", width: 20 },
-  { title: "Имя", width: 18 },
-  { title: "Отчество", width: 20 },
+  { title: "ФИО", width: 36 },
   { title: "Телефон", width: 20 },
   { title: "Метро / район", width: 22 },
   { title: "Адрес", width: 34 },
   { title: "Последнее ТО", width: 16 },
-  { title: "Интервал, мес.", width: 14 },
   { title: "ТО по регламенту", width: 18 },
   { title: "Договорились", width: 16 },
   { title: "Дата и время визита", width: 24 },
   { title: "Вид работ", width: 34 },
-  { title: "Принудительно на следующую неделю", width: 32 },
 ];
 
-const columnLetters = "ABCDEFGHIJKLMN";
+const columnLetters = "ABCDEFGHIJ";
 const excelEpoch = Date.UTC(1899, 11, 30);
 
 function escapeXml(value: string) {
@@ -38,10 +34,6 @@ function escapeXml(value: string) {
 function inlineStringCell(reference: string, value: string, style?: number) {
   const styleAttribute = style ? ` s="${style}"` : "";
   return `<c r="${reference}"${styleAttribute} t="inlineStr"><is><t xml:space="preserve">${escapeXml(value)}</t></is></c>`;
-}
-
-function numberCell(reference: string, value: number) {
-  return `<c r="${reference}"><v>${value}</v></c>`;
 }
 
 function dateCell(reference: string, value: string | null, style: number, dateTime = false) {
@@ -74,9 +66,7 @@ function rowXml(rowNumber: number, cells: string[]) {
 function clientRow(client: ClientOverview, rowNumber: number) {
   const textValues = [
     client.system_number ?? "",
-    client.last_name,
-    client.first_name,
-    client.middle_name ?? "",
+    [client.last_name, client.first_name, client.middle_name].filter(Boolean).join(" "),
     client.phone,
     client.district ?? "",
     client.address ?? "",
@@ -85,13 +75,11 @@ function clientRow(client: ClientOverview, rowNumber: number) {
   const cells = textValues.map((value, index) =>
     inlineStringCell(`${columnLetters[index]}${rowNumber}`, value),
   );
-  cells.push(dateCell(`H${rowNumber}`, client.last_service_date, 2));
-  cells.push(numberCell(`I${rowNumber}`, client.service_interval_months));
-  cells.push(dateCell(`J${rowNumber}`, client.next_service_date, 2));
-  cells.push(inlineStringCell(`K${rowNumber}`, client.visit_confirmed ? "Да" : "Нет"));
-  cells.push(dateCell(`L${rowNumber}`, client.scheduled_at, 3, true));
-  cells.push(inlineStringCell(`M${rowNumber}`, client.planned_work ?? ""));
-  cells.push(inlineStringCell(`N${rowNumber}`, client.force_next_week ? "Да" : "Нет"));
+  cells.push(dateCell(`F${rowNumber}`, client.last_service_date, 2));
+  cells.push(dateCell(`G${rowNumber}`, client.next_service_date, 2));
+  cells.push(inlineStringCell(`H${rowNumber}`, client.visit_confirmed ? "Да" : "Нет"));
+  cells.push(dateCell(`I${rowNumber}`, client.scheduled_at, 3, true));
+  cells.push(inlineStringCell(`J${rowNumber}`, client.planned_work ?? ""));
 
   return rowXml(rowNumber, cells);
 }
@@ -112,7 +100,7 @@ function worksheetXml({ rows }: ScheduleSheet) {
   <sheetFormatPr defaultRowHeight="18"/>
   <cols>${columnXml}</cols>
   <sheetData>${rowXml(1, headerCells)}${dataRows.join("")}</sheetData>
-  <autoFilter ref="A1:N${lastRow}"/>
+  <autoFilter ref="A1:J${lastRow}"/>
   <pageMargins left="0.3" right="0.3" top="0.5" bottom="0.5" header="0.2" footer="0.2"/>
 </worksheet>`;
 }

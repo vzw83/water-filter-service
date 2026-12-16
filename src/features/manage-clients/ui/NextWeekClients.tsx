@@ -1,11 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Button } from "@/src/shared/ui/button";
 import {
   getClientsDueBetween,
   getOverdueClients,
-  markClientServiced,
+  saveClientServiceResult,
   savePlannedVisit,
   type ClientOverview,
 } from "@/src/entities/client";
@@ -59,12 +59,12 @@ function ScheduleRow({
   client,
   completing,
   onSave,
-  onComplete,
+  onOpenResult,
 }: {
   client: ClientOverview;
   completing: boolean;
   onSave: (client: ClientOverview, scheduledAt: string, confirmed: boolean) => Promise<void>;
-  onComplete: (client: ClientOverview) => void;
+  onOpenResult: (client: ClientOverview) => void;
 }) {
   const initialScheduledAt = formatDateTimeInput(client.scheduled_at) ?? "";
   const [scheduledAt, setScheduledAt] = useState(initialScheduledAt);
@@ -86,7 +86,14 @@ function ScheduleRow({
   }
 
   return (
-    <tr>
+    <tr
+      className={styles.clickableRow}
+      onClick={(event) => {
+        const target = event.target;
+        if (target instanceof Element && target.closest("a, button, input, label")) return;
+        onOpenResult(client);
+      }}
+    >
       <td>
         <div className={styles.systemCell}>
           <strong>{client.system_number || "—"}</strong>
@@ -126,15 +133,16 @@ function ScheduleRow({
         </div>
       </td>
       <td>{client.planned_work || "—"}</td>
+      <td>{client.recommended_next_work || "—"}</td>
       <td>
         <Button
           as="button"
           type="button"
           variant="text"
           disabled={completing}
-          onClick={() => onComplete(client)}
+          onClick={() => onOpenResult(client)}
         >
-          {completing ? "Сохраняем…" : "Отметить ТО выполненным"}
+          {completing ? "Сохраняем…" : "Внести результат"}
         </Button>
       </td>
     </tr>
@@ -148,7 +156,7 @@ function ScheduleTable({
   emptyText,
   busyClientId,
   onSave,
-  onComplete,
+  onOpenResult,
 }: {
   title: string;
   titleId: string;
@@ -156,7 +164,7 @@ function ScheduleTable({
   emptyText: string;
   busyClientId: string | null;
   onSave: (client: ClientOverview, scheduledAt: string, confirmed: boolean) => Promise<void>;
-  onComplete: (client: ClientOverview) => void;
+  onOpenResult: (client: ClientOverview) => void;
 }) {
   return (
     <section className={styles.section} aria-labelledby={titleId}>
@@ -178,6 +186,7 @@ function ScheduleTable({
                 <th scope="col">Срок ТО</th>
                 <th scope="col">Дата и время визита</th>
                 <th scope="col">Вид работ</th>
+                <th scope="col">Рекомендации к следующему ТО</th>
                 <th scope="col">Действия</th>
               </tr>
             </thead>
@@ -187,7 +196,7 @@ function ScheduleTable({
                   client={client}
                   completing={busyClientId === client.id}
                   key={`${client.id}:${client.scheduled_at ?? ""}:${client.visit_confirmed}`}
-                  onComplete={onComplete}
+                  onOpenResult={onOpenResult}
                   onSave={onSave}
                 />
               ))}
@@ -196,6 +205,117 @@ function ScheduleTable({
         </div>
       )}
     </section>
+  );
+}
+
+function ServiceResultDialog({
+  client,
+  saving,
+  onClose,
+  onSave,
+}: {
+  client: ClientOverview;
+  saving: boolean;
+  onClose: () => void;
+  onSave: (client: ClientOverview, completedOn: string, completedWork: string, recommendedNextWork: string) => Promise<void>;
+}) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const [completedOn, setCompletedOn] = useState(() =>
+    client.scheduled_at ? dateKey(new Date(client.scheduled_at)) : dateKey(new Date()),
+  );
+  const [completedWork, setCompletedWork] = useState("");
+  const [recommendedNextWork, setRecommendedNextWork] = useState(client.recommended_next_work ?? "");
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (dialog && !dialog.open) dialog.showModal();
+  }, []);
+
+  async function submitResult(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError("");
+    try {
+      await onSave(client, completedOn, completedWork, recommendedNextWork);
+    } catch (requestError) {
+      setError(requestError instanceof Error ? requestError.message : "Не удалось сохранить результат обслуживания.");
+    }
+  }
+
+  return (
+    <dialog
+      aria-labelledby="service-result-title"
+      className={styles.resultDialog}
+      onCancel={(event) => {
+        event.preventDefault();
+        if (!saving) onClose();
+      }}
+      onClose={onClose}
+      onClick={(event) => {
+        if (event.target === event.currentTarget && !saving) onClose();
+      }}
+      ref={dialogRef}
+    >
+      <form className={styles.resultForm} onSubmit={submitResult}>
+        <div className={styles.resultHeading}>
+          <div>
+            <p className={styles.eyebrow}>Результат обслуживания</p>
+            <h2 className={styles.resultTitle} id="service-result-title">{fullName(client)}</h2>
+            <p className={styles.resultAddress}>{[client.district, client.address].filter(Boolean).join(", ") || "Адрес не указан"}</p>
+          </div>
+          <button
+            aria-label="Закрыть окно"
+            className={styles.closeDialog}
+            disabled={saving}
+            onClick={onClose}
+            type="button"
+          >
+            ×
+          </button>
+        </div>
+
+        <label className={styles.resultField}>
+          Дата выполнения ТО
+          <input
+            autoFocus
+            onChange={(event) => setCompletedOn(event.target.value)}
+            required
+            type="date"
+            value={completedOn}
+          />
+        </label>
+        <label className={styles.resultField}>
+          Что выполнено
+          <textarea
+            onChange={(event) => setCompletedWork(event.target.value)}
+            placeholder="Например: замена картриджей, промывка системы"
+            required
+            rows={4}
+            value={completedWork}
+          />
+        </label>
+        <label className={styles.resultField}>
+          Рекомендации к следующему ТО
+          <textarea
+            onChange={(event) => setRecommendedNextWork(event.target.value)}
+            placeholder="Что рекомендуется сделать при следующем обслуживании"
+            rows={4}
+            value={recommendedNextWork}
+          />
+        </label>
+
+        {error && <p className={styles.resultError} role="alert">{error}</p>}
+
+        <div className={styles.resultActions}>
+          <Button as="button" type="button" variant="text" disabled={saving} onClick={onClose}>
+            Отмена
+          </Button>
+          <Button as="button" type="submit" disabled={saving}>
+            {saving ? "Сохраняем…" : "Сохранить результат"}
+          </Button>
+        </div>
+      </form>
+    </dialog>
   );
 }
 
@@ -209,6 +329,7 @@ export function NextWeekClients() {
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState("");
   const [busyClientId, setBusyClientId] = useState<string | null>(null);
+  const [serviceClient, setServiceClient] = useState<ClientOverview | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
 
   useEffect(() => {
@@ -253,21 +374,20 @@ export function NextWeekClients() {
     };
   }, [week, refreshKey]);
 
-  async function completeService(client: ClientOverview) {
-    if (!window.confirm(`Отметить обслуживание клиента «${fullName(client)}» как выполненное сегодня?`)) {
-      return;
-    }
-
+  async function completeService(
+    client: ClientOverview,
+    completedOn: string,
+    completedWork: string,
+    recommendedNextWork: string,
+  ) {
     setBusyClientId(client.id);
-    setError("");
     setMessage("");
     try {
-      await markClientServiced(client);
-      setMessage(`Обслуживание клиента «${fullName(client)}» записано.`);
+      await saveClientServiceResult(client.id, completedOn, completedWork, recommendedNextWork);
+      setMessage(`Результат обслуживания клиента «${fullName(client)}» сохранён.`);
+      setServiceClient(null);
       setLoading(true);
       setRefreshKey((current) => current + 1);
-    } catch (requestError) {
-      setError(requestError instanceof Error ? requestError.message : "Не удалось записать обслуживание.");
     } finally {
       setBusyClientId(null);
     }
@@ -349,7 +469,7 @@ export function NextWeekClients() {
             emptyText="На следующую неделю клиентов по регламенту нет."
             busyClientId={busyClientId}
             onSave={saveSchedule}
-            onComplete={completeService}
+            onOpenResult={setServiceClient}
           />
           <ScheduleTable
             title="Просроченные ТО"
@@ -358,10 +478,19 @@ export function NextWeekClients() {
             emptyText="Просроченных обслуживаний нет."
             busyClientId={busyClientId}
             onSave={saveSchedule}
-            onComplete={completeService}
+            onOpenResult={setServiceClient}
           />
         </>
       ) : null}
+      {serviceClient && (
+        <ServiceResultDialog
+          client={serviceClient}
+          key={serviceClient.id}
+          onClose={() => setServiceClient(null)}
+          onSave={completeService}
+          saving={busyClientId === serviceClient.id}
+        />
+      )}
     </main>
   );
 }
