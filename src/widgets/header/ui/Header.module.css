@@ -38,16 +38,7 @@
 }
 
 .logo {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--spacing-2);
   order: 0;
-}
-
-.logoMark {
-  width: 38px;
-  height: 38px;
-  object-fit: contain;
 }
 
 a.contactButton {
@@ -85,11 +76,6 @@ a.contactButton {
 
   .logo {
     font-size: var(--font-size-lg);
-  }
-
-  .logoMark {
-    width: 32px;
-    height: 32px;
   }
 
   .navigation {

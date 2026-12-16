@@ -8,7 +8,7 @@ type ServiceCardProps = {
 
 export function ServiceCard({ service }: ServiceCardProps) {
   return (
-    <Button as="link" href={`/services/${service.slug}`} variant="card" className={styles.card}>
+    <Button as="link" href={`/services/${service.slug}`} variant="card">
       <span className={styles.number}>{service.number}</span>
       <h3 className={styles.title}>{service.title}</h3>
       <p className={styles.description}>{service.description}</p>

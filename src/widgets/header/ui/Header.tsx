@@ -1,7 +1,5 @@
-import Image from "next/image";
 import { Button } from "@/src/shared/ui/button";
 import { CONTACT_PHONE } from "@/src/shared/lib/contactLinks";
-import logoMark from "@/src/photo/logo-mark.svg";
 import styles from "./Header.module.css";
 
 export const Header = () => {
@@ -10,8 +8,7 @@ export const Header = () => {
       <div className={styles.container}>
         <div className={styles.topRow}>
           <Button as="link" href="/#top" variant="brand" className={styles.logo} aria-label="Лёгкая вода — на главную">
-            <Image className={styles.logoMark} src={logoMark} alt="" width={38} height={38} />
-            <span>Лёгкая вода<span className={styles.logoAccent}>.</span></span>
+            Лёгкая вода<span className={styles.logoAccent}>.</span>
           </Button>
           <Button
             as="link"
