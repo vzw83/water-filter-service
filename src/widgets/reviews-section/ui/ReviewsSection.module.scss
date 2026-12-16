@@ -125,7 +125,7 @@
 
 .reviewList {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 230px));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 215px), 215px));
   align-items: start;
   gap: var(--spacing-3);
   margin-top: var(--spacing-4);
@@ -133,8 +133,8 @@
 
 .reviewCard {
   display: flex;
-  width: 100%;
-  aspect-ratio: 1;
+  width: 215px;
+  height: 300px;
   flex-direction: column;
   min-width: 0;
   padding: var(--spacing-3);
