@@ -386,6 +386,17 @@ export function ClientRegistry() {
         ) : !listError ? (
           <div className={styles.tableWrap}>
             <table className={styles.table}>
+              <colgroup>
+                <col className={styles.systemColumn} />
+                <col className={styles.nameColumn} />
+                <col className={styles.phoneColumn} />
+                <col className={styles.addressColumn} />
+                <col className={styles.dateColumn} />
+                <col className={styles.workColumn} />
+                <col className={styles.dateColumn} />
+                <col className={styles.recommendationColumn} />
+                <col className={styles.actionColumn} />
+              </colgroup>
               <thead>
                 <tr>
                   <th scope="col">№ системы</th>
@@ -395,38 +406,41 @@ export function ClientRegistry() {
                   <th scope="col">Последнее ТО</th>
                   <th scope="col">Последние выполненные работы</th>
                   <th scope="col">Следующее ТО</th>
-                  <th scope="col">Назначенный визит</th>
-                  <th scope="col">Планируемые работы</th>
                   <th scope="col">Рекомендации к следующему ТО</th>
-                  <th scope="col">Следующая неделя</th>
                   <th scope="col"><span className={styles.visuallyHidden}>Действия</span></th>
                 </tr>
               </thead>
               <tbody>
                 {clients.map((client) => (
                   <tr key={client.id}>
-                    <td data-label="№ системы">{client.system_number || "—"}</td>
+                    <td data-label="№ системы">
+                      <div className={styles.systemCell}>
+                        <span>{client.system_number || "—"}</span>
+                        <Button
+                          as="button"
+                          type="button"
+                          variant="secondary"
+                          className={styles.transferButton}
+                          aria-label={client.force_next_week
+                            ? `Убрать ${fullName(client)} из переноса на следующую неделю`
+                            : `Перенести ${fullName(client)} на следующую неделю`}
+                          aria-pressed={client.force_next_week}
+                          disabled={forceNextWeekBusyId === client.id}
+                          onClick={() => void toggleForceNextWeek(client, !client.force_next_week)}
+                        >
+                          {forceNextWeekBusyId === client.id
+                            ? "Сохраняем…"
+                            : client.force_next_week ? "Отменить перенос" : "Перенести"}
+                        </Button>
+                      </div>
+                    </td>
                     <td data-label="ФИО">{fullName(client)}</td>
                     <td data-label="Телефон"><a href={`tel:${client.phone}`}>{client.phone}</a></td>
                     <td data-label="Район / адрес">{[client.district, client.address].filter(Boolean).join(", ") || "—"}</td>
                     <td data-label="Последнее ТО">{formatDate(client.last_service_date)}</td>
                     <td data-label="Последние выполненные работы">{client.last_service_work || "—"}</td>
                     <td data-label="Следующее ТО">{formatDate(client.next_service_date)}</td>
-                    <td data-label="Назначенный визит">{client.scheduled_at ? new Date(client.scheduled_at).toLocaleString("ru-RU") : "—"}</td>
-                    <td data-label="Планируемые работы">{client.planned_work || "—"}</td>
                     <td data-label="Рекомендации к следующему ТО">{client.recommended_next_work || "—"}</td>
-                    <td data-label="Следующая неделя">
-                      <label className={styles.forceNextWeek}>
-                        <input
-                          aria-label={`Принудительно перенести ${fullName(client)} на следующую неделю`}
-                          checked={client.force_next_week}
-                          disabled={forceNextWeekBusyId === client.id}
-                          onChange={(event) => void toggleForceNextWeek(client, event.target.checked)}
-                          type="checkbox"
-                        />
-                        <span>{client.force_next_week ? "Перенос включён" : "Перенести"}</span>
-                      </label>
-                    </td>
                     <td data-label="Действия">
                       <Button as="button" type="button" variant="text" onClick={() => editClient(client)}>
                         Изменить

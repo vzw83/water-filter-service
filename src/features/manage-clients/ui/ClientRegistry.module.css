@@ -171,18 +171,30 @@
 }
 
 .tableWrap {
+  width: 100%;
+  min-width: 0;
   max-width: 100%;
-  overflow-x: auto;
+  overflow: hidden;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
 }
 
 .table {
   width: 100%;
-  min-width: 1040px;
+  min-width: 0;
+  table-layout: fixed;
   border-collapse: collapse;
   text-align: left;
 }
+
+.systemColumn { width: 11%; }
+.nameColumn { width: 12%; }
+.phoneColumn { width: 12%; }
+.addressColumn { width: 15%; }
+.dateColumn { width: 8%; }
+.workColumn { width: 16%; }
+.recommendationColumn { width: 11%; }
+.actionColumn { width: 7%; }
 
 .table th,
 .table td {
@@ -196,10 +208,12 @@
   color: var(--color-text-muted);
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-bold);
-  white-space: nowrap;
+  overflow-wrap: break-word;
 }
 
 .table td {
+  overflow-wrap: break-word;
+  word-break: normal;
   font-size: var(--font-size-sm);
 }
 
@@ -208,21 +222,27 @@
   text-decoration-thickness: 1px;
   text-underline-offset: 0.15em;
   white-space: nowrap;
+  font-size: 0.75rem;
 }
 
-.forceNextWeek {
-  display: inline-flex;
-  align-items: center;
+.systemCell {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: flex-start;
   gap: var(--spacing-2);
-  min-width: max-content;
-  color: var(--color-text);
-  font-size: var(--font-size-xs);
+  overflow-wrap: anywhere;
 }
 
-.forceNextWeek input {
-  width: 18px;
-  height: 18px;
-  accent-color: var(--color-primary);
+.transferButton {
+  min-width: 0;
+  min-height: 32px;
+  max-width: 100%;
+  padding: var(--spacing-1) var(--spacing-2);
+  border-radius: var(--radius-md);
+  font-size: var(--font-size-xs);
+  line-height: var(--line-height-normal);
+  white-space: normal;
 }
 
 .table tbody tr:last-child td {
@@ -250,7 +270,7 @@
   }
 }
 
-@media (max-width: 650px) {
+@media (max-width: 900px) {
   .page {
     width: min(100% - 2 * var(--spacing-4), 1200px);
   }
@@ -277,6 +297,10 @@
   .table {
     display: block;
     min-width: 0;
+  }
+
+  .table colgroup {
+    display: none;
   }
 
   .table thead {
@@ -327,9 +351,14 @@
     overflow-wrap: anywhere;
   }
 
-  .forceNextWeek {
-    min-width: 0;
+  .systemCell {
+    flex-direction: row;
+    align-items: center;
     flex-wrap: wrap;
+  }
+
+  .transferButton {
+    width: auto;
   }
 }
 
